@@ -329,7 +329,7 @@ function dog(col, size = 44, dead = false) {
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
 function avatar(p, size = 40) { return dog(pcol(p), size, p && p.alive === false && st?.phase !== 'lobby'); }
 // variantes de desenho (cada Bola / Osso pode ter um cartoon diferente)
-const VARS = { bomba: ['bomba', 'bomba2', 'bomba3', 'bomba4', 'bomba5'], osso: ['osso'] };
+const VARS = { bomba: ['bomba', 'bomba2', 'bomba3', 'bomba4', 'bomba5'], osso: ['osso', 'osso2', 'osso3', 'osso4', 'osso5'] };
 function hashStr(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[hashStr(seed) % L.length] : c; }
 const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
@@ -821,7 +821,7 @@ function openGive() {
   if (modalKind === 'give') return;
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const from = st.players.find(p => p.uid === st.state.pending.from);
-  openModal('give', `<div class="quem">${dog(pcol(from), 40)}<h2>${esc(pname(st.state.pending.from))} pediu-te patinha</h2></div><p class="muted" style="margin:0">Escolhe a carta que lhe dás.</p><div class="cards">${hand.map(c => cardHTML(c, 'mini')).join('')}</div>`);
+  openModal('give', `<div class="quem">${dog(pcol(from), 40)}<h2>${esc(pname(st.state.pending.from))} pediu-te patinha</h2></div><p class="muted" style="margin:0">Escolhe a carta que lhe dás.</p><div class="cards">${(() => { const k = {}; return hand.map(c => { k[c] = (k[c] || 0) + 1; return cardHTML(c, 'mini', gseed() + ':m' + me + ':' + c + k[c]); }).join(''); })()}</div>`);
   $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = async () => {
     closeModal(); modalKind = 'give-wait'; sfx('jogar');
     try { await rpc('ed_dar', { p_code: room, p_card: el.dataset.c }); } catch (e) { toast(errMsg(e)); }
@@ -854,7 +854,7 @@ function showBoom(bm) {
   b.className = 'boom' + (salvo ? ' salvo' : '');
   b.innerHTML = `<svg class="raio" viewBox="0 0 400 400" aria-hidden="true"><polygon points="${starPts(200, 200, 200, 120, 14)}" fill="${salvo ? '#9BE36D' : '#FFC23D'}" stroke="#1B1524" stroke-width="6" stroke-linejoin="round"/><polygon points="${starPts(200, 200, 130, 82, 12)}" fill="#FFF6E8" stroke="#1B1524" stroke-width="5" stroke-linejoin="round"/></svg>
     ${bits}
-    <div class="bola${salvo ? '' : ' expl'}"><img src="img/${salvo ? 'osso' : 'explodido'}.webp" alt=""></div>
+    <div class="bola${salvo ? '' : ' expl'}"><img src="img/${salvo ? arte('osso', gseed() + ':u' + (st?.state?.st_desarmes ?? 0)) : 'explodido'}.webp" alt=""></div>
     <div class="bum">${salvo ? 'UFA!' : 'BUM!'}</div>
     <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 40, !salvo)}<b>${salvo ? `${esc(quem)} ${bm.who === me ? 'desarmaste' : 'desarmou'} a Bola!` : `${esc(quem)} ${bm.who === me ? 'explodiste' : 'explodiu'}!`}</b></div>
       <span>${salvo ? 'Um Osso Desarmador salvou o dia. A Bola volta para o monte, escondida.' : `Sem Osso, não há salvação. ${st.phase === 'fim' ? 'Acabou a partida.' : `Restam ${vivos} cães na mesa.`}`}</span></div>
