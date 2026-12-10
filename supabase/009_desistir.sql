@@ -42,6 +42,7 @@ begin
       s := public.ed_next(p_code, s);
     elsif coalesce(jsonb_typeof(p), 'null') <> 'null' and (
         (p->>'type' = 'patinha' and (p->>'to')::uuid = me) or
+        (p->>'type' = 'roubar' and (p->>'alvo')::uuid = me) or
         (p->>'type' = 'nao' and p->'action'->>'alvo' = me::text)) then
       s := s || jsonb_build_object('pending', null);
       s := public.ed_addlog(s, 'A jogada contra ' || j.name || ' ficou sem efeito');

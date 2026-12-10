@@ -134,6 +134,21 @@
   .gcard.big { width: 140px; height: 196px; border-radius: 16px; padding: 6px; }
   .gcard.big .nm { font-size: 16px; } .gcard.big .tg { font-size: 10px; } .gcard.big .no { font-size: 14px; }
   .gcard.mini { width: 74px; height: 104px; border-radius: 10px; padding: 3px; } .gcard.mini .nm { font-size: 9px; } .gcard.mini .tg { font-size: 6px; }
+  .revela { position: fixed; inset: 0; z-index: 35; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(14,10,24,.78); }
+  .revela.on { display: flex; animation: fundo .2s ease-out; }
+  .revela h3 { margin: 0; font: 800 28px/1.1 var(--tit); color: var(--papel); }
+  .revela.perdeu h3 { color: #FF8A7A; }
+  .revela p { margin: 0; color: var(--suave2); font-size: 15px; max-width: 300px; }
+  .revela .gcard { width: 170px; height: 238px; border-radius: 18px; padding: 7px; cursor: default; animation: vira .55s cubic-bezier(.2,1.3,.4,1); }
+  .revela .gcard .nm { font-size: 19px; } .revela .gcard .tg { font-size: 11px; } .revela .gcard .no { font-size: 16px; }
+  @keyframes vira { from { transform: perspective(600px) rotateY(95deg) scale(.6); } to { transform: none; } }
+  .revela small { color: #8E84A8; font-size: 12px; font-weight: 700; }
+  .costas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 6px 0; }
+  .costas button { padding: 0; border: 0; background: transparent; width: 72px; height: 101px; transition: transform .15s; }
+  .costas button .verso { width: 72px; height: 101px; border-radius: 10px; padding: 3px; }
+  .costas button .verso .md { width: 40px; height: 40px; } .costas button .verso .t { font-size: 7px; }
+  .costas button:nth-child(odd) { transform: rotate(-3deg); } .costas button:nth-child(even) { transform: rotate(3deg); }
+  .costas button:active, .costas button.pega { transform: translateY(-14px) scale(1.08); }
   .verso { width: 100px; height: 140px; border-radius: 12px; border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); background: var(--tinta); padding: 4px; }
   .verso .in { height: 100%; border-radius: 8px; border: 2px solid var(--papel); background: repeating-linear-gradient(45deg, #2B2238 0 7px, #251D31 7px 14px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   .verso .md { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 2px solid var(--papel); box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; display: grid; place-items: center; }
@@ -298,6 +313,7 @@
 
 <div class="modal-bg" id="modal"><div class="modal" id="modal-body"></div></div>
 <div class="boom" id="boom"></div>
+<div class="revela" id="revela"></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -593,6 +609,7 @@ function renderGame(prev) {
     else if (s.pending?.type === 'nao') txt = s.pending.nopes % 2 ? 'A jogada vai ser cancelada…' : 'Alguém quer ladrar Não?';
     else if (s.pending?.type === 'descarte') txt = s.pending.who === me ? 'Escolhe da descarte' : `${pname(s.pending.who)} escolhe da descarte…`;
     else if (s.pending?.type === 'osso') txt = s.pending.who === me ? 'Esconde a Bola no monte' : `${pname(s.pending.who)} esconde a Bola…`;
+    else if (s.pending?.type === 'roubar') txt = s.pending.who === me ? `Escolhe uma carta de ${pname(s.pending.alvo)}` : s.pending.alvo === me ? `${pname(s.pending.who)} está a escolher uma das tuas cartas…` : `${pname(s.pending.who)} escolhe uma carta de ${pname(s.pending.alvo)}…`;
     else if (s.pending?.type === 'patinha') txt = s.pending.to === me ? `Dá uma carta a ${pname(s.pending.from)}` : `${pname(s.pending.to)} escolhe uma carta…`;
     else if (cur === me) { txt = 'É a tua vez' + (s.turns > 1 ? ` · ${s.turns} turnos` : ''); cls = 'mine'; }
     else txt = `Vez de ${pname(cur)}` + (s.turns > 1 ? ` · ${s.turns} turnos` : '');
@@ -622,7 +639,29 @@ function renderGame(prev) {
   else if (s.pending?.type === 'osso' && s.pending.who === me) setTimeout(openDefuse, $('boom').classList.contains('on') ? 1600 : 0);
   else if (s.pending?.type === 'patinha' && s.pending.to === me) openGive();
   else if (s.pending?.type === 'descarte' && s.pending.who === me) openDiscard();
-  else if (['defuse', 'give', 'nao', 'discard'].includes(modalKind)) closeModal();
+  else if (s.pending?.type === 'roubar' && s.pending.who === me) openSteal();
+  else if (['defuse', 'give', 'nao', 'discard', 'steal'].includes(modalKind)) closeModal();
+
+  // cartas que chegaram ou saíram da mão por ação de outro jogador
+  const pp = prev?.state?.pending;
+  if (pp && prev.phase === 'jogo' && !s.pending) {
+    const d = diffMao(prev.hand, st.hand);
+    if (pp.type === 'patinha' && pp.from === me && d.ganhou[0]) revela(pname(pp.to) + ' deu-te', d.ganhou[0]);
+    else if (pp.type === 'roubar' && pp.alvo === me && d.perdeu[0]) revela(pname(pp.who) + ' roubou-te', d.perdeu[0], 'Esta carta já não é tua.', true);
+    else if (pp.type === 'nao' && pp.action?.kind === 'trio' && pp.action.alvo === me && d.perdeu[0]) revela(pname(pp.action.by) + ' levou-te', d.perdeu[0], 'Pediu-ta com um trio.', true);
+  }
+}
+function openSteal() {
+  if (modalKind === 'steal') return;
+  const p = st.state.pending, alvo = st.players.find(x => x.uid === p.alvo);
+  const n = alvo?.cards ?? p.n ?? 0;
+  openModal('steal', `<div class="quem">${dog(pcol(alvo), 52)}<h2>Escolhe uma carta de ${esc(pname(p.alvo))}</h2></div><p class="muted" style="margin:0">Estão viradas para baixo. Boa sorte!</p><div class="costas">${Array.from({ length: n }, (_, i) => `<button data-i="${i}" aria-label="Carta ${i + 1}">${VERSO}</button>`).join('')}</div>`);
+  $('modal-body').querySelectorAll('.costas button').forEach(b => b.onclick = async () => {
+    b.classList.add('pega'); sfx('clique');
+    $('modal-body').querySelectorAll('.costas button').forEach(x => x.disabled = true);
+    try { await rpc('ed_roubar', { p_code: room, p_pos: Number(b.dataset.i) }); } catch (e) { toast(errMsg(e)); }
+    closeModal(); refresh();
+  });
 }
 
 function renderHand() {
@@ -703,7 +742,7 @@ $('bt-tirar').onclick = async () => {
   sfx('tirar');
   try {
     const r = await rpc('ed_tirar', { p_code: room });
-    if (r.tirou && r.tirou !== 'bomba') toast('Tiraste: ' + CARDS[r.tirou].nome, 1800);
+    if (r.tirou && r.tirou !== 'bomba') revela('Tiraste', r.tirou);
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 };
@@ -806,20 +845,36 @@ function tickTempo() {
 setInterval(tickTempo, 250);
 
 // ---------- resultados privados ----------
+let revelaT = null;
+function revela(titulo, c, sub = '', perdeu = false) {
+  if (!CARDS[c]) return;
+  const v = $('revela');
+  v.className = 'revela on' + (perdeu ? ' perdeu' : '');
+  v.innerHTML = `<h3>${esc(titulo)}</h3>${cardHTML(c, '', Math.random())}<p>${esc(sub || CARDS[c].txt)}</p><small>toca para continuar</small>`;
+  sfx(perdeu ? 'clique' : 'tirar');
+  clearTimeout(revelaT); revelaT = setTimeout(() => v.classList.remove('on'), 2600);
+}
+$('revela').onclick = () => { clearTimeout(revelaT); $('revela').classList.remove('on'); };
+function diffMao(a = [], b = []) {
+  const cnt = {}; a.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+  const ganhou = []; b.forEach(c => { if (cnt[c]) cnt[c]--; else ganhou.push(c); });
+  const perdeu = []; Object.entries(cnt).forEach(([c, n]) => { for (let i = 0; i < n; i++) perdeu.push(c); });
+  return { ganhou, perdeu };
+}
 function handleNote() {
   const n = st.note, id = n?.id || null;
   if (noteSeen === undefined) { noteSeen = id; return; }
   if (!id || id === noteSeen) return;
   noteSeen = id;
   if (n.tipo === 'farejar') setTimeout(() => showPeek(n.cartas || []), 350);
-  else if (n.tipo === 'roubou') toast(n.carta ? 'Roubaste: ' + CARDS[n.carta].nome : pname(n.alvo) + ' não tinha cartas');
-  else if (n.tipo === 'trio') toast(n.carta ? 'Recebeste: ' + CARDS[n.carta].nome + '!' : pname(n.alvo) + ' não tinha essa carta');
+  else if (n.tipo === 'roubou') n.carta ? revela('Roubaste a ' + pname(n.alvo), n.carta) : toast(pname(n.alvo) + ' não tinha cartas');
+  else if (n.tipo === 'trio') n.carta ? revela(pname(n.alvo) + ' teve de ta dar', n.carta) : toast(pname(n.alvo) + ' não tinha essa carta');
 }
 
 // ---------- folhas ----------
 function openModal(kind, html) { modalKind = kind; $('modal-body').innerHTML = html; $('modal').classList.add('on'); }
 function closeModal() { modalKind = null; $('modal').classList.remove('on'); }
-$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao', 'discard'].includes(modalKind)) closeModal(); };
+$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao', 'discard', 'steal'].includes(modalKind)) closeModal(); };
 
 function chooseTarget(title, cb) {
   const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
