@@ -245,6 +245,7 @@
     <div style="display: flex; gap: 8px">
       <button class="ico" id="bt-som" aria-label="Som"></button>
       <button class="ico" id="bt-ajuda" aria-label="Regras">?</button>
+      <button class="ico" id="bt-desistir" aria-label="Sair da partida"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
     </div>
   </div>
   <div class="seats" id="seats"></div>
@@ -336,7 +337,7 @@ new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
 $('deco2').innerHTML = cardHTML('bomba', 'mini');
-const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || '?';
+const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || st?.state?.names?.[uid] || '?';
 
 function show(id) {
   const cur = document.querySelector('.screen.on');
@@ -522,6 +523,13 @@ $('bt-partilhar').onclick = async () => {
 $('bt-comecar').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); sfx('tirar'); refresh(); } catch (e) { $('err-espera').textContent = errMsg(e); } };
 $('bt-sair').onclick = async () => { try { await rpc('ed_sair', { p_code: room }); } catch {} leaveLocal(); };
 $('bt-fim-sair').onclick = $('bt-sair').onclick;
+$('bt-desistir').onclick = () => {
+  const vivo = meAlive() && st?.phase === 'jogo';
+  openModal('sair', `<h2>Sair da partida?</h2><p class="muted" style="margin:0">${vivo ? 'Contas como eliminado e as tuas cartas vão para a descarte. Os outros continuam a jogar.' : 'Sais da sala. Podes voltar a entrar com o código noutra partida.'}</p>
+    <button class="btn rosa" id="m-sair-sim">Sair da partida</button><button class="fantasma" id="m-sair-nao">Ficar</button>`);
+  $('m-sair-nao').onclick = closeModal;
+  $('m-sair-sim').onclick = async () => { $('m-sair-sim').disabled = true; try { await rpc('ed_desistir', { p_code: room }); } catch {} leaveLocal(); toast('Saíste da partida'); };
+};
 $('bt-outra').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); selIdx = []; endShown = null; refresh(); } catch (e) { toast(errMsg(e)); } };
 
 // ---------- jogo ----------
