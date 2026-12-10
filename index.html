@@ -114,6 +114,27 @@
   .hist b { color: var(--papel); font-weight: 600; }
   .avancar { display: none; border: 3px solid var(--tinta); background: var(--lilas); color: var(--tinta); border-radius: 999px; padding: 6px 13px; font: 800 14px var(--tit); box-shadow: 0 3px 0 var(--tinta); }
   .avancar.on { display: inline-block; animation: aparece .25s ease-out; }
+  .voo { position: fixed; left: 0; top: 0; width: 100px; height: 140px; z-index: 17; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+  .voo .gcard, .voo .verso { width: 100px; height: 140px; }
+  #discard.oculta .gcard { opacity: 0; }
+  .carimbo2 { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; background: var(--rosa); color: #fff; border: 3px solid var(--tinta); border-radius: 10px; padding: 3px 10px; font: 800 22px var(--tit); box-shadow: 0 3px 0 var(--tinta); animation: slam .45s cubic-bezier(.3,1.4,.4,1) both; }
+  .carimbo2.dois { animation-name: slam2; background: var(--menta); color: var(--tinta); }
+  @keyframes slam { 0% { transform: translate(-50%, -50%) scale(3) rotate(25deg); opacity: 0; } 55% { transform: translate(-50%, -50%) scale(.9) rotate(-8deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); opacity: 1; } }
+  @keyframes slam2 { 0% { transform: translate(-50%, -20%) scale(3) rotate(-25deg); opacity: 0; } 55% { transform: translate(-50%, -20%) scale(.9) rotate(14deg); opacity: 1; } 100% { transform: translate(-50%, -20%) scale(1) rotate(10deg); opacity: 1; } }
+  body.abanadinho { animation: treme .07s linear 4; }
+  .monte.baralha .vc:nth-child(1) { animation: rif .5s ease-in-out 2; } .monte.baralha .vc:nth-child(2) { animation: rif .5s ease-in-out .06s 2; } .monte.baralha .vc:nth-child(3) { animation: rif .5s ease-in-out .12s 2; }
+  @keyframes rif { 0%,100% { transform: none; } 25% { transform: translateX(-26px) rotate(-9deg); } 50% { transform: translateX(26px) rotate(9deg); } 75% { transform: translateX(-10px); } }
+  .monte.perigo .vc:nth-child(3) { box-shadow: 0 0 0 3px var(--tomate), 0 0 18px 4px rgba(255,90,54,.55); animation: perigo 1.1s ease-in-out infinite; }
+  @keyframes perigo { 50% { box-shadow: 0 0 0 3px var(--tomate), 0 0 4px 1px rgba(255,90,54,.3); } }
+  .odds { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); white-space: nowrap; font: 700 11.5px Inter, sans-serif; color: #FF8A7A; }
+  .estoiro { position: fixed; z-index: 29; pointer-events: none; border-radius: 50%; background: var(--mostarda); border: 5px solid var(--tomate); animation: estoiro .5s ease-out forwards; }
+  @keyframes estoiro { from { transform: scale(.2); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+  .fumo { position: fixed; z-index: 16; pointer-events: none; width: 26px; height: 26px; border-radius: 50%; background: #8E84A8; animation: fumo 1.1s ease-out forwards; }
+  @keyframes fumo { from { transform: translate(0, 0) scale(.4); opacity: .9; } to { transform: translate(var(--fx), -60px) scale(2.2); opacity: 0; } }
+  .seat .xn { position: absolute; left: -10px; top: -6px; background: var(--tomate); color: var(--papel); border: 2px solid var(--tinta); border-radius: 10px; padding: 0 6px; font: 800 13px var(--tit); animation: aparece .25s ease-out; }
+  .seat .av.treme { animation: treme .09s linear 6; }
+  .reacoes { position: fixed; z-index: 21; display: flex; gap: 6px; padding: 6px; background: var(--painel); border: 3px solid var(--tinta); border-radius: 16px; box-shadow: 0 5px 0 var(--tinta); transform: translateX(-50%); animation: aparece .18s ease-out; }
+  .reacoes button { border: 2px solid var(--tinta); background: var(--papel); color: var(--tinta); border-radius: 12px; padding: 7px 10px; font: 800 13.5px var(--tit); }
   .dicamao { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); text-align: center; font-size: 12.5px; font-weight: 600; color: var(--mostarda); min-height: 16px; pointer-events: none; }
   .ver { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: none; gap: 14px; align-items: center; background: var(--painel); border: 3px solid var(--tinta); border-radius: 20px; padding: 12px 14px; box-shadow: 0 6px 0 var(--tinta); z-index: 6; animation: aparece .18s ease-out; }
   .ver.on { display: flex; }
@@ -265,7 +286,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 35</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 36</div>
   </div>
 </section>
 
@@ -298,7 +319,7 @@
   </div>
   <div class="seats" id="seats"></div>
   <div class="mesa">
-    <div class="monte" id="monte"><div class="vc"></div><div class="vc"></div><div class="vc"></div><div class="cnt" id="deck-n">0</div></div>
+    <div class="monte" id="monte"><div class="vc"></div><div class="vc"></div><div class="vc"></div><div class="cnt" id="deck-n">0</div><div class="odds" id="odds"></div></div>
     <div id="discard"></div>
   </div>
   <div class="estado">
@@ -447,6 +468,12 @@ function sfx(k) {
     else if (k === 'ataque') { tone(110, 70, .4, 'sawtooth', .1); noise(.3, .15, 500); }
     else if (k === 'vitoria') { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .22, 'triangle', .14, i * .12)); tone(700, 1400, .5, 'sine', .08, .5); }
     else if (k === 'clique') tone(800, 600, .04, 'sine', .05);
+    else if (k === 'baralhar') { for (let i = 0; i < 7; i++) noise(.05, .12, 2500 + i * 300, i * .07); }
+    else if (k === 'farejar') { for (let i = 0; i < 3; i++) noise(.08, .14, 1200, i * .14); }
+    else if (k === 'au') { tone(520, 300, .11, 'square', .1); tone(560, 320, .12, 'square', .1, .16); }
+    else if (k === 'grr') { tone(90, 80, .6, 'sawtooth', .08); noise(.6, .05, 300); }
+    else if (k === 'ahah') { [700, 760, 700, 760].forEach((f, i) => tone(f, f * .9, .08, 'triangle', .1, i * .11)); }
+    else if (k === 'socorro') { tone(900, 1300, .18, 'sine', .1); tone(900, 1300, .18, 'sine', .1, .22); }
   } catch {}
 }
 renderSom();
@@ -474,6 +501,7 @@ function openRegras() {
       <div><b style="color:var(--papel)">4.</b> Qualquer jogada pode levar um <b style="color:var(--lilas)">Ladrar Não</b> de outro jogador. Tens 8 segundos para ladrar de volta.</div>
       <div><b style="color:var(--papel)">5.</b> Pares de raças iguais roubam uma carta; trios pedem uma carta pelo nome.</div>
       <div><b style="color:var(--papel)">6.</b> O último cão de pé ganha.</div>
+      <div><b style="color:var(--papel)">Dica:</b> toca no teu cão, no topo da mesa, para mandar uma reação aos outros.</div>
     </div>
     <button class="btn" id="m-ok">Percebi</button>`);
   $('m-ok').onclick = closeModal;
@@ -514,7 +542,8 @@ async function openRoom(code) {
   localStorage.setItem('ed_sala', code);
   history.replaceState(null, '', '?sala=' + code);
   if (chan) sb.removeChannel(chan);
-  chan = sb.channel('ed-' + code)
+  chan = sb.channel('ed-' + code, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'reac' }, m => mostraReacao(m.payload))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_salas', filter: 'code=eq.' + code }, refreshSoon)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_jogadores', filter: 'room_code=eq.' + code }, refreshSoon)
     .subscribe();
@@ -603,6 +632,35 @@ function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null;
 function myTurn() { return st.phase === 'jogo' && curUid() === me && !st.state.pending; }
 function meAlive() { return st.players.find(p => p.uid === me)?.alive; }
 
+// ---------- reações ----------
+const REACOES = [['Au au!', 'au'], ['Grrr…', 'grr'], ['Ahah!', 'ahah'], ['Socorro!', 'socorro']];
+let ultimaReac = 0;
+function mostraReacao(p) {
+  if (!p || typeof p.u !== 'string' || !Number.isInteger(p.t) || !REACOES[p.t]) return;
+  if (!st?.players.some(x => x.uid === p.u)) return;
+  balao(p.u, REACOES[p.t][0]); sfx(REACOES[p.t][1]);
+}
+function fechaReacoes() { document.querySelector('.reacoes')?.remove(); }
+$('seats').addEventListener('click', e => {
+  const seat = e.target.closest('.seat');
+  if (!seat || seat.dataset.u !== me || st?.phase !== 'jogo') return;
+  e.stopPropagation();
+  if (document.querySelector('.reacoes')) return fechaReacoes();
+  const r = seat.querySelector('.av').getBoundingClientRect(), m = document.createElement('div');
+  m.className = 'reacoes';
+  m.style.left = Math.min(innerWidth - 150, Math.max(150, r.left + r.width / 2)) + 'px'; m.style.top = (r.bottom + 30) + 'px';
+  m.innerHTML = REACOES.map((x, i) => `<button data-t="${i}">${esc(x[0])}</button>`).join('');
+  m.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    ev.stopPropagation(); fechaReacoes();
+    if (Date.now() - ultimaReac < 1200) return; ultimaReac = Date.now();
+    const t = Number(b.dataset.t);
+    mostraReacao({ u: me, t }); vib(15);
+    try { chan?.send({ type: 'broadcast', event: 'reac', payload: { u: me, t } }); } catch {}
+  };
+  document.body.appendChild(m);
+});
+document.addEventListener('click', e => { if (!e.target.closest('.reacoes')) fechaReacoes(); });
 function balao(uid, txt, cls = '') {
   const el = document.querySelector(`#seats .seat[data-u="${uid}"] .av`);
   if (!el || !txt) return;
@@ -644,14 +702,21 @@ function logLine(l) {
 }
 
 function renderGame(prev) {
+  const antesMao = [...document.querySelectorAll('#hand .slot')].map(el => ({ c: el.dataset.c, r: el.getBoundingClientRect() }));
   if (st.phase === 'jogo') show('s-jogo');
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
+  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div>${p.uid === cur && st.phase === 'jogo' && s.turns > 1 ? `<div class="xn">×${s.turns}</div>` : ''}</div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
+  {
+    const vivos = st.players.filter(p => p.alive && p.seat !== null).length, bolas = Math.max(0, vivos - 1), dc = s.deck_count ?? 0;
+    const perigo = st.phase === 'jogo' && dc > 0 && dc <= 5 && bolas > 0;
+    $('monte').classList.toggle('perigo', perigo);
+    $('odds').textContent = perigo ? `${Math.min(bolas, dc)} Bola${bolas > 1 ? 's' : ''} em ${dc} carta${dc > 1 ? 's' : ''}` : '';
+  }
   const dKey = (s.discard_count ?? 0) + '|' + (s.discard_top || '');
   if (dKey !== lastDiscard) {
     const d = $('discard');
@@ -691,6 +756,7 @@ function renderGame(prev) {
     balao(s.last.by, n === 2 ? 'Par!' : n === 3 ? 'Trio!' : n === 5 ? '5 diferentes!' : (CARDS[s.last.card]?.nome || '') + '!');
   }
   if (prev?.state?.pending?.type === 'nao' && s.pending?.type === 'nao' && s.pending.nopes > prev.state.pending.nopes) balao(s.pending.last, 'Não!', 'nao');
+  if (prev?.state && prev.phase === 'jogo' && st.phase === 'jogo') animarMesa(prev, antesMao);
   // sons de jogadas dos outros
   if (prev?.state && JSON.stringify(prev.state.last) !== JSON.stringify(s.last) && s.last) sfx(s.last.card === 'ataque' ? 'ataque' : 'jogar');
   if (prev?.state?.pending?.type === 'nao' && s.pending?.type === 'nao' && s.pending.nopes > prev.state.pending.nopes) sfx('ladrar');
@@ -699,7 +765,7 @@ function renderGame(prev) {
   if (s.boom && s.boom.at !== lastBoom) {
     const fresh = prev && prev.state && JSON.stringify(prev.state.boom) !== JSON.stringify(s.boom);
     lastBoom = s.boom.at;
-    if (fresh) showBoom(s.boom);
+    if (fresh) { estoiro(); setTimeout(() => showBoom(s.boom), calmo() ? 0 : 420); }
   }
   if (!lastBoom && s.boom) lastBoom = s.boom.at;
 
@@ -751,6 +817,7 @@ function renderHand() {
   const gap = f >= 0 ? cw + 8 - step : 0;
   const x0 = (W - (cw + step * (n - 1) + gap)) / 2;
   const seen = {};
+  const antes = {}; box.querySelectorAll('.slot').forEach(el => antes[el.dataset.k] = el.getBoundingClientRect());
   setHTML(box, `<div class="n">A tua mão · ${n}</div>` + hand.map((c, i) => {
     const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
     const sel = selIdx.includes(i);
@@ -758,11 +825,134 @@ function renderHand() {
     seen[c] = (seen[c] || 0) + 1;
     const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
     const sd = gseed() + ':m' + me + ':' + c + seen[c];
-    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step + (f >= 0 && i > f ? gap : 0)}px;transform:translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg);z-index:${i === focusIdx ? 60 : i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
+    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" data-k="${c}${seen[c]}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step + (f >= 0 && i > f ? gap : 0)}px;transform:translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg);z-index:${i === focusIdx ? 60 : i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
   }).join(''));
+  // as cartas deslizam para o novo sítio em vez de saltarem
+  if (!calmo()) box.querySelectorAll('.slot').forEach(el => {
+    const a = antes[el.dataset.k]; if (!a || el.classList.contains('nova')) return;
+    const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) ${el.style.transform}` }, { transform: el.style.transform }], { duration: 320, easing: 'cubic-bezier(.3,1.2,.4,1)' });
+  });
+  // a carta que tiraste: sai do monte, vira à tua frente e entra na mão
+  if (chegada && Date.now() - chegada.t < 5000) {
+    const novas = [...box.querySelectorAll(chegada.c ? `.slot.nova[data-c="${chegada.c}"]` : '.slot.nova')], alvo = novas[novas.length - 1];
+    if (alvo) { const c = alvo.dataset.c; chegada = null; animarTirar(c, alvo); }
+  }
   renderVer();
 }
-let zoomKey = null, zoomDescarte = false;
+let zoomKey = null, zoomDescarte = false, chegada = null;
+// ---------- animações de mesa ----------
+const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch {} }
+const avDe = uid => document.querySelector(`#seats .seat[data-u="${uid}"] .av`);
+function rectCentro(sc) { const w = 100 * sc, h = 140 * sc; return { left: innerWidth / 2 - w / 2, top: innerHeight * .42 - h / 2, width: w, height: h }; }
+function tf(r, sc, extra = '') { return `translate(${r.left + r.width / 2 - 50}px, ${r.top + r.height / 2 - 70}px) scale(${sc}) ${extra}`; }
+// uma carta voa de um sítio para outro (opcionalmente vira a meio do voo)
+async function voar(o) {
+  if (!o.de || !o.para || calmo()) return;
+  if (o.atraso) await esperar(o.atraso);
+  const el = document.createElement('div'); el.className = 'voo';
+  el.innerHTML = o.c && !o.virar ? cardHTML(o.c, '', o.seed) : VERSO;
+  document.body.appendChild(el);
+  const s0 = o.s0 ?? o.de.width / 100, s1 = o.s1 ?? o.para.width / 100, dur = o.dur || 500;
+  const mid = { left: (o.de.left + o.para.left) / 2, top: Math.min(o.de.top, o.para.top) - (o.arco ?? 40), width: (o.de.width + o.para.width) / 2, height: (o.de.height + o.para.height) / 2 };
+  const k = [{ transform: tf(o.de, s0, `rotate(${o.r0 || 0}deg)`) }, { transform: tf(mid, (s0 + s1) / 2, `rotate(${((o.r0 || 0) + (o.r1 || 0)) / 2}deg) rotateY(${o.virar ? 90 : 0}deg)`), offset: .5 }, { transform: tf(o.para, s1, `rotate(${o.r1 || 0}deg)`), opacity: o.some ? 0 : 1 }];
+  if (o.virar) setTimeout(() => { el.innerHTML = cardHTML(o.c, '', o.seed); }, dur / 2);
+  await el.animate(k, { duration: dur, easing: 'cubic-bezier(.35,.9,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+  if (o.fica) await esperar(o.fica);
+  el.remove();
+}
+function aterrarDescarte(ms) {
+  const d = $('discard'); d.classList.add('oculta');
+  clearTimeout(d._t); d._t = setTimeout(() => { d.classList.remove('oculta', 'pousa'); void d.offsetWidth; d.classList.add('pousa'); sfx('jogar'); }, ms);
+}
+async function animarTirar(c, slot) {
+  if (calmo()) return;
+  const monte = $('monte').getBoundingClientRect(), centro = rectCentro(1.9);
+  slot.style.visibility = 'hidden'; slot.classList.remove('nova');
+  await voar({ de: monte, para: centro, c, virar: true, dur: 560, fica: 420, arco: 10 });
+  await voar({ de: centro, para: slot.querySelector('.gcard').getBoundingClientRect(), c, dur: 380, arco: 0 });
+  slot.style.visibility = '';
+}
+function estoiro() {
+  if (calmo()) return;
+  const m = $('monte').getBoundingClientRect(), e = document.createElement('div');
+  e.className = 'estoiro'; e.style.cssText = `left:${m.left + m.width / 2 - 40}px;top:${m.top + m.height / 2 - 40}px;width:80px;height:80px`;
+  document.body.appendChild(e); setTimeout(() => e.remove(), 600);
+  document.body.classList.remove('abanadinho'); void document.body.offsetWidth; document.body.classList.add('abanadinho');
+}
+function fumo(uid) {
+  const a = avDe(uid); if (!a || calmo()) return;
+  const r = a.getBoundingClientRect();
+  for (let i = 0; i < 6; i++) { const f = document.createElement('div'); f.className = 'fumo'; f.style.cssText = `left:${r.left + r.width / 2 - 13 + (i - 2.5) * 6}px;top:${r.top + r.height / 2 - 13}px;--fx:${(i - 2.5) * 14}px;animation-delay:${i * 60}ms`; document.body.appendChild(f); setTimeout(() => f.remove(), 1400); }
+}
+function carimbo(dois) {
+  const d = $('discard'); if (!d) return;
+  const c = document.createElement('div'); c.className = 'carimbo2' + (dois ? ' dois' : ''); c.textContent = dois ? 'NÃO AO NÃO!' : 'NÃO!';
+  d.appendChild(c); setTimeout(() => c.remove(), 1800);
+  document.body.classList.remove('abanadinho'); void document.body.offsetWidth; document.body.classList.add('abanadinho');
+}
+// olha para o que mudou entre dois estados e mostra as cartas a mexer na mesa
+function animarMesa(prev, antesMao) {
+  const s = st.state, ps = prev.state;
+  const monte = $('monte').getBoundingClientRect(), desc = $('discard').getBoundingClientRect(), maoBox = $('hand').getBoundingClientRect();
+  const maoAlvo = { left: maoBox.left + maoBox.width / 2 - 50, top: maoBox.top + 40, width: 100, height: 140 };
+  const deAlguem = uid => uid === me ? maoAlvo : avDe(uid)?.getBoundingClientRect();
+  const cartas = {}; prev.players.forEach(p => cartas[p.uid] = p.cards);
+  const delta = {}; st.players.forEach(p => { if (cartas[p.uid] !== undefined) delta[p.uid] = p.cards - cartas[p.uid]; });
+  const dDeck = (s.deck_count ?? 0) - (ps.deck_count ?? 0), dDesc = (s.discard_count ?? 0) - (ps.discard_count ?? 0);
+  const novaLinha = (s.log || []).slice(-3).filter(l => !(ps.log || []).slice(-3).includes(l));
+  // jogar cartas
+  if (s.last && JSON.stringify(ps.last) !== JSON.stringify(s.last)) {
+    const n = Math.min(s.last.n || 1, 5);
+    if (s.last.by === me) {
+      const usados = new Set(), perdeu = diffMao(prev.hand, st.hand).perdeu;
+      perdeu.slice(0, 5).forEach((c, i) => {
+        const j = antesMao.findIndex((x, k) => x.c === c && !usados.has(k)); if (j < 0) return; usados.add(j);
+        voar({ de: antesMao[j].r, para: desc, c, dur: 460, atraso: i * 80, r0: 0, r1: 367, arco: 60 });
+      });
+      vib(15);
+    } else {
+      const de = avDe(s.last.by)?.getBoundingClientRect();
+      for (let i = 0; i < n; i++) voar({ de, para: desc, c: n === 5 && i < 4 ? null : s.last.card, virar: !(n === 5 && i < 4), s0: .45, dur: 560, atraso: i * 90, r1: 7 });
+    }
+    aterrarDescarte(460 + (n - 1) * 90);
+  }
+  // Ladrar Não: a carta vai para a descarte e leva o carimbo
+  if (ps.pending?.type === 'nao' && s.pending?.type === 'nao' && s.pending.nopes > ps.pending.nopes) {
+    const de = s.pending.last === me ? (antesMao.find(x => x.c === 'nao')?.r || maoAlvo) : avDe(s.pending.last)?.getBoundingClientRect();
+    voar({ de, para: desc, c: 'nao', virar: s.pending.last !== me, s0: s.pending.last === me ? undefined : .45, dur: 420, r1: -6 });
+    aterrarDescarte(420);
+    setTimeout(() => carimbo(s.pending.nopes % 2 === 0), 430);
+    vib([30, 40, 30]);
+  }
+  // alguém tirou do monte (os outros; a tua carta tem animação própria)
+  if (dDeck < 0) st.players.forEach(p => { if (p.uid !== me && delta[p.uid] === 1 && p.alive) voar({ de: monte, para: avDe(p.uid)?.getBoundingClientRect(), s1: .45, dur: 480, some: true }); });
+  // a Bola volta escondida para o monte
+  if (ps.pending?.type === 'osso' && s.pending?.type !== 'osso' && dDeck > 0) {
+    const who = ps.pending.who, de = who === me ? rectCentro(1.2) : avDe(who)?.getBoundingClientRect();
+    voar({ de, para: monte, c: 'bomba', s0: who === me ? 1.2 : .45, s1: .7, dur: 650, some: true, arco: 30 });
+    vib(20);
+  }
+  // cartas que passam de um jogador para outro (roubo, patinha, trio)
+  if (dDeck === 0 && dDesc === 0) {
+    const ganha = Object.keys(delta).filter(u => delta[u] > 0), perde = Object.keys(delta).filter(u => delta[u] < 0);
+    if (ganha.length === 1 && perde.length === 1) {
+      voar({ de: deAlguem(perde[0]), para: deAlguem(ganha[0]), s0: perde[0] === me ? 1 : .45, s1: ganha[0] === me ? 1 : .45, dur: 600, some: ganha[0] !== me, arco: 50 });
+      if (perde[0] === me) vib([60, 30, 60]);
+    }
+  }
+  // 5 diferentes: uma carta sai da descarte para alguém
+  if (dDesc < 0 && dDeck === 0) { const g = Object.keys(delta).find(u => delta[u] > 0); if (g) voar({ de: desc, para: deAlguem(g), c: ps.discard_top, s1: g === me ? 1 : .45, dur: 560, some: g !== me }); }
+  // Abanar o Canil
+  if (novaLinha.some(l => l.includes('monte foi baralhado'))) { const m = $('monte'); m.classList.remove('baralha'); void m.offsetWidth; m.classList.add('baralha'); setTimeout(() => m.classList.remove('baralha'), 1300); sfx('baralhar'); }
+  // ataque: o atacado abana
+  if (novaLinha.some(l => l.includes('tem de jogar'))) { const a = avDe(curUid()); if (a) { a.classList.remove('treme'); void a.offsetWidth; a.classList.add('treme'); } }
+  // eliminado: sai fumo
+  prev.players.forEach(p => { const n = st.players.find(x => x.uid === p.uid); if (p.alive && n && !n.alive) setTimeout(() => fumo(p.uid), 2600); });
+}
 function renderVer() {
   const z = $('zoom'), c = curHand[focusIdx];
   $('ver').classList.remove('on');
@@ -857,9 +1047,11 @@ function cardInfo(c) { const d = CARDS[c]; if (d) toast(d.nome + ': ' + d.txt, 2
 $('bt-tirar').onclick = async () => {
   if (busy) return; busy = true; updateButtons();
   sfx('tirar');
+  chegada = { c: null, t: Date.now() };
   try {
     const r = await rpc('ed_tirar', { p_code: room });
-    if (r.tirou && r.tirou !== 'bomba') revela('Tiraste', r.tirou);
+    if (r.tirou === 'bomba') chegada = null;
+    else if (r.tirou && chegada) { chegada.c = r.tirou; vib(12); }
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 };
@@ -1007,7 +1199,7 @@ function handleNote() {
   if (noteSeen === undefined) { noteSeen = id; return; }
   if (!id || id === noteSeen) return;
   noteSeen = id;
-  if (n.tipo === 'farejar') setTimeout(() => showPeek(n.cartas || []), 350);
+  if (n.tipo === 'farejar') { sfx('farejar'); setTimeout(() => showPeek(n.cartas || []), 350); }
   else if (n.tipo === 'roubou') n.carta ? revela('Roubaste a ' + pname(n.alvo), n.carta) : toast(pname(n.alvo) + ' não tinha cartas');
   else if (n.tipo === 'trio') n.carta ? revela(pname(n.alvo) + ' teve de ta dar', n.carta) : toast(pname(n.alvo) + ' não tinha essa carta');
 }
