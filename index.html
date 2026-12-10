@@ -112,6 +112,8 @@
   .hist div { padding: 8px 4px; border-bottom: 1px solid var(--linha); font-size: 14.5px; line-height: 1.35; color: var(--suave2); }
   .hist div:first-child { color: var(--papel); }
   .hist b { color: var(--papel); font-weight: 600; }
+  .avancar { display: none; border: 3px solid var(--tinta); background: var(--lilas); color: var(--tinta); border-radius: 999px; padding: 6px 13px; font: 800 14px var(--tit); box-shadow: 0 3px 0 var(--tinta); }
+  .avancar.on { display: inline-block; animation: aparece .25s ease-out; }
   .dicamao { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); text-align: center; font-size: 12.5px; font-weight: 600; color: var(--mostarda); min-height: 16px; pointer-events: none; }
   .ver { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: none; gap: 14px; align-items: center; background: var(--painel); border: 3px solid var(--tinta); border-radius: 20px; padding: 12px 14px; box-shadow: 0 6px 0 var(--tinta); z-index: 6; animation: aparece .18s ease-out; }
   .ver.on { display: flex; }
@@ -263,7 +265,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 33</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 34</div>
   </div>
 </section>
 
@@ -302,6 +304,7 @@
   <div class="estado">
     <div class="pill" id="status"></div>
     <div class="relogio" id="timer"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="#3A3150" stroke-width="5"/><circle id="timer-arc" cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="88" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><span id="timer-s"></span></div>
+    <button class="avancar" id="bt-avancar">Avançar a vez</button>
   </div>
   <div class="log" id="log"></div>
   <div class="mao-wrap">
@@ -886,6 +889,30 @@ function chooseCard(alvo, cb) {
 }
 
 // ---------- Ladrar Não ----------
+// o anfitrião pode avançar por quem está parado (só sem tempo por turno)
+function quemEspera() {
+  const s = st?.state, p = s?.pending;
+  if (!s || st.phase !== 'jogo') return null;
+  if (p?.type === 'nao') return null;
+  if (p?.type === 'patinha') return p.to;
+  if (p?.type === 'osso' || p?.type === 'roubar' || p?.type === 'descarte') return p.who;
+  return s.order?.[s.turn] ?? null;
+}
+function checkAvancar() {
+  const b = $('bt-avancar'), s = st?.state;
+  const u = quemEspera();
+  const ok = !!(st && st.host === me && !(+st.settings?.tempo > 0) && u && u !== me && s?.turn_at
+    && Date.now() + clockOffset - Date.parse(s.turn_at) > 20000);
+  b.classList.toggle('on', ok);
+}
+setInterval(checkAvancar, 1000);
+$('bt-avancar').onclick = () => {
+  const u = quemEspera(), n = pname(u);
+  openModal('avancar', `<h2>Avançar por ${esc(n)}?</h2><p class="muted" style="margin:0">${esc(n)} está parado há algum tempo. O jogo faz por ele a jogada mais simples: tira uma carta, ou escolhe ao acaso o que estiver a escolher.</p>
+    <button class="btn" id="m-av-sim">Avançar</button><button class="fantasma" id="m-av-nao">Esperar mais</button>`);
+  $('m-av-nao').onclick = closeModal;
+  $('m-av-sim').onclick = async () => { closeModal(); try { await rpc('ed_avancar', { p_code: room }); } catch (e) { toast(errMsg(e)); } refresh(); };
+};
 function naoLeft() { const p = st?.state?.pending; return p ? Date.parse(p.deadline) - (Date.now() + clockOffset) : 0; }
 function actionText(a) {
   const by = `<b>${esc(pname(a.by))}</b>`, al = a.alvo ? (a.alvo === me ? 'a ti' : `a <b>${esc(pname(a.alvo))}</b>`) : '';
