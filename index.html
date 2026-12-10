@@ -151,6 +151,9 @@
   .ver .txt p { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--suave2); } .ver .txt small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--mostarda); font-weight: 700; }
   .ver .x { position: absolute; right: 6px; top: 4px; border: 0; background: transparent; color: var(--suave); font-size: 20px; padding: 4px 8px; }
   .mao { position: relative; height: 196px; isolation: isolate; }
+  .mao { touch-action: none; }
+  .mao .slot.espreita { transform: translateY(-36px) rotate(0deg) scale(1.07) !important; z-index: 80 !important; }
+  .mao .slot.espreita .gcard { box-shadow: 0 0 0 3px var(--mostarda), 0 10px 0 var(--tinta); }
   .mao .slot { position: absolute; top: 34px; padding: 0; border: 0; background: transparent; transition: transform .2s cubic-bezier(.2,1.3,.4,1); }
   .mao .slot.nova .gcard { animation: chega .45s cubic-bezier(.2,1.3,.4,1); }
   @keyframes chega { from { transform: translateY(-260px) rotate(-30deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -294,7 +297,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 50</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 51</div>
   </div>
 </section>
 
@@ -1002,6 +1005,7 @@ function mostrarZoom(c, seed, dica, slot) {
 }
 $('s-jogo').addEventListener('click', e => {
   if (focusIdx < 0 && !selIdx.length) return;
+  if (semClique) return;
   if (e.target.closest('.slot, button, .modal-bg, #zoom, #discard, #monte')) return;
   selIdx = []; focusIdx = -1; verOpen = false; renderHand(); updateButtons();
 });
@@ -1035,10 +1039,42 @@ function validPlay() {
   if (n === 5) return esp() && new Set(c).size === 5;
   return false;
 }
+let semClique = false;
 $('hand').onclick = e => {
+  if (semClique) return;
   const el = e.target.closest('.slot'); if (!el) return;
-  const c = el.dataset.c;
-  const i = Number(el.dataset.i);
+  tocarCarta(Number(el.dataset.i));
+};
+// deslizar o dedo pelo leque: a carta debaixo do dedo levanta-se; ao largar fica escolhida
+let arrasto = null;
+$('hand').addEventListener('pointerdown', e => {
+  if (!e.target.closest('.slot')) return;
+  const slots = [...$('hand').querySelectorAll('.slot')].map(el => ({ el, l: el.getBoundingClientRect().left, i: Number(el.dataset.i) }));
+  arrasto = { x0: e.clientX, y0: e.clientY, mexeu: false, idx: -1, slots, id: e.pointerId };
+});
+$('hand').addEventListener('pointermove', e => {
+  const a = arrasto; if (!a || e.pointerId !== a.id) return;
+  if (!a.mexeu) {
+    if (Math.abs(e.clientX - a.x0) < 10) return;
+    a.mexeu = true; try { $('hand').setPointerCapture(e.pointerId); } catch {}
+  }
+  let alvo = a.slots[0];
+  for (const s of a.slots) if (s.l <= e.clientX) alvo = s;
+  if (alvo && alvo.i !== a.idx) {
+    a.slots.forEach(s => s.el.classList.toggle('espreita', s === alvo));
+    a.idx = alvo.i; vib(4); sfx('clique');
+  }
+});
+function fimArrasto(e) {
+  const a = arrasto; arrasto = null; if (!a || !a.mexeu) return;
+  a.slots.forEach(s => s.el.classList.remove('espreita'));
+  semClique = true; setTimeout(() => { semClique = false; }, 50);
+  if (a.idx >= 0 && a.idx !== focusIdx) tocarCarta(a.idx);
+}
+$('hand').addEventListener('pointerup', fimArrasto);
+$('hand').addEventListener('pointercancel', fimArrasto);
+function tocarCarta(i) {
+  const c = curHand[i]; if (c === undefined) return;
   sfx('clique');
   // 1.º toque: seleciona (a carta fica toda à vista); 2.º toque: mostra os detalhes; 3.º toque: larga
   if (i === focusIdx && !verOpen) { verOpen = true; renderHand(); return; }
