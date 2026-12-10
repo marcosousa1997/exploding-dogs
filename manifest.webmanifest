@@ -1,6 +1,6 @@
 {
-  "name": "Exploding Dogs",
-  "short_name": "Exploding Dogs",
+  "name": "Exploding Puppies",
+  "short_name": "Exploding Puppies",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

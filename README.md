@@ -1,4 +1,4 @@
-# Exploding Dogs
+# Exploding Puppies
 
 Jogo de cartas online para 2 a 8 jogadores, cada um no seu telemóvel. Baseado nas regras do Exploding Kittens, para jogar em casa com amigos.
 

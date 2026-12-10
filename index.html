@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E1830">
-<title>Exploding Dogs</title>
+<title>Exploding Puppies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
@@ -237,7 +237,7 @@
   <div class="deco" style="top: 14px; right: 74px; transform: rotate(-10deg)" id="deco2"></div>
   <div class="logo">
     <div class="medalha"><img src="img/bomba.webp" alt=""></div>
-    <h1 class="marca">EXPLODING<br>DOGS</h1>
+    <h1 class="marca">EXPLODING<br>PUPPIES</h1>
     <p class="muted" style="margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: var(--suave2)">Não tires a Bola Explosiva.<br>O último cão de pé ganha.</p>
   </div>
   <div class="painel" style="display: flex; flex-direction: column; gap: 12px">
@@ -254,7 +254,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 29</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 30</div>
   </div>
 </section>
 
@@ -382,7 +382,7 @@ function cardHTML(c, extra = '', seed, mais = '') {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
   return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
-const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>DOGS</div></div></div>';
+const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
 new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
@@ -570,7 +570,7 @@ function renderOptions(host, n) {
 }
 $('bt-partilhar').onclick = async () => {
   const url = location.origin + location.pathname + '?sala=' + room;
-  try { if (navigator.share) await navigator.share({ title: 'Exploding Dogs', text: 'Entra na minha sala de Exploding Dogs: ' + room, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch {}
+  try { if (navigator.share) await navigator.share({ title: 'Exploding Puppies', text: 'Entra na minha sala de Exploding Puppies: ' + room, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch {}
 };
 $('bt-comecar').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); sfx('tirar'); refresh(); } catch (e) { $('err-espera').textContent = errMsg(e); } };
 $('bt-sair').onclick = async () => { try { await rpc('ed_sair', { p_code: room }); } catch {} leaveLocal(); };
