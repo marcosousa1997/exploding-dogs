@@ -345,7 +345,7 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-let me = null, room = null, st = null, selIdx = [], focusIdx = -1, handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
+let me = null, room = null, st = null, selIdx = [], focusIdx = -1, verOpen = false, handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
 let clockOffset = 0, noteSeen = undefined, naoKey = null, autoPassKey = null, resolveKey = null, lastDiscard = null, prevHandCount = {}, endShown = null, wasMyTurn = false;
 let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
@@ -670,7 +670,7 @@ function openSteal() {
 
 function renderHand() {
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-  if (hand.join() !== handKey) focusIdx = -1;
+  if (hand.join() !== handKey) { focusIdx = -1; verOpen = false; }
   if (hand.join() !== handKey || !myTurn()) selIdx = [];
   const changed = hand.join() !== handKey;
   handKey = hand.join(); curHand = hand;
@@ -686,7 +686,7 @@ function renderHand() {
   const gap = f >= 0 ? cw + 8 - step : 0;
   const x0 = (W - (cw + step * (n - 1) + gap)) / 2;
   const seen = {};
-  box.innerHTML = `<div class="n">A tua mão · ${n}</div>` + hand.map((c, i) => {
+  box.innerHTML = `<div class="n">A tua mão · ${n}${focusIdx >= 0 && !verOpen ? ' · toca outra vez para ver a carta' : ''}</div>` + hand.map((c, i) => {
     const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
     const sel = selIdx.includes(i);
     const up = sel ? -30 : i === focusIdx ? -18 : Math.abs(off) * 10;
@@ -699,7 +699,7 @@ function renderHand() {
 }
 function renderVer() {
   const v = $('ver'), c = curHand[focusIdx];
-  if (!c || st?.phase !== 'jogo') { v.classList.remove('on'); return; }
+  if (!c || !verOpen || st?.phase !== 'jogo') { v.classList.remove('on'); return; }
   const d = CARDS[c];
   let dica = '';
   if (!myTurn()) dica = c === 'nao' ? 'Joga-se quando alguém joga uma carta.' : 'Só podes jogar na tua vez.';
@@ -709,7 +709,7 @@ function renderVer() {
   const k = curHand.slice(0, focusIdx + 1).filter(x => x === c).length;
   v.innerHTML = `${cardHTML(c, '', gseed() + ':m' + me + ':' + c + k)}<div class="txt"><b>${esc(d.nome)}</b><p>${esc(d.txt)}</p>${dica ? `<small>${esc(dica)}</small>` : ''}</div><button class="x" aria-label="Fechar">✕</button>`;
   v.classList.add('on');
-  v.querySelector('.x').onclick = () => { focusIdx = -1; renderHand(); };
+  v.querySelector('.x').onclick = () => { verOpen = false; renderHand(); };
 }
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
 
@@ -737,8 +737,12 @@ $('hand').onclick = e => {
   const c = el.dataset.c;
   const i = Number(el.dataset.i);
   sfx('clique');
+  // 1.º toque: seleciona (a carta fica toda à vista); 2.º toque: mostra os detalhes; 3.º toque: larga
+  if (i === focusIdx && !verOpen) { verOpen = true; renderHand(); return; }
+  verOpen = false;
   if (!myTurn()) { focusIdx = focusIdx === i ? -1 : i; renderHand(); return; }
-  if (selIdx.includes(i)) { selIdx = selIdx.filter(x => x !== i); focusIdx = selIdx.length ? selIdx[selIdx.length - 1] : -1; }
+  if (selIdx.includes(i) && i !== focusIdx) focusIdx = i;
+  else if (selIdx.includes(i)) { selIdx = selIdx.filter(x => x !== i); focusIdx = selIdx.length ? selIdx[selIdx.length - 1] : -1; }
   else {
     // só se juntam cartas que podem formar uma jogada: iguais (par/trio) ou, com combos especiais, 5 diferentes
     const nova = [...selIdx, i], cs = nova.map(x => curHand[x]);
