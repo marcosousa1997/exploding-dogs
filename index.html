@@ -254,7 +254,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 28</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 29</div>
   </div>
 </section>
 
@@ -710,10 +710,11 @@ function renderHand() {
   }).join(''));
   renderVer();
 }
-let zoomKey = null;
+let zoomKey = null, zoomDescarte = false;
 function renderVer() {
   const z = $('zoom'), c = curHand[focusIdx];
   $('ver').classList.remove('on');
+  if (zoomDescarte) return;
   if (!c || !verOpen || st?.phase !== 'jogo') { z.classList.remove('on'); zoomKey = null; return; }
   const d = CARDS[c];
   let dica = '';
@@ -725,10 +726,14 @@ function renderVer() {
   const key = c + '|' + focusIdx + '|' + dica;
   if (key === zoomKey && z.classList.contains('on')) return;
   zoomKey = key;
-  z.innerHTML = cardHTML(c, '', gseed() + ':m' + me + ':' + c + k, `<div class="ds">${esc(d.txt)}</div>${dica ? `<div class="dc">${esc(dica)}</div>` : ''}`) + '<div class="fecha">toca para fechar</div>';
+  mostrarZoom(c, gseed() + ':m' + me + ':' + c + k, dica, document.querySelector(`#hand .slot[data-i="${focusIdx}"] .gcard`));
+}
+function mostrarZoom(c, seed, dica, slot) {
+  const z = $('zoom'), d = CARDS[c];
+  z.innerHTML = cardHTML(c, '', seed, `<div class="ds">${esc(d.txt)}</div>${dica ? `<div class="dc">${esc(dica)}</div>` : ''}`) + '<div class="fecha">toca para fechar</div>';
   z.classList.add('on');
-  // a carta cresce a partir do sítio onde está na mão
-  const slot = document.querySelector(`#hand .slot[data-i="${focusIdx}"] .gcard`), card = z.querySelector('.gcard');
+  // a carta cresce a partir do sítio onde está
+  const card = z.querySelector('.gcard');
   if (slot && card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const a = slot.getBoundingClientRect(), b = card.getBoundingClientRect();
     card.style.transition = 'none';
@@ -737,7 +742,15 @@ function renderVer() {
     card.style.transition = ''; card.style.transform = '';
   }
 }
-$('zoom').onclick = () => { verOpen = false; sfx('clique'); renderHand(); };
+$('zoom').onclick = () => { sfx('clique'); if (zoomDescarte) { zoomDescarte = false; $('zoom').classList.remove('on'); zoomKey = null; return; } verOpen = false; renderHand(); };
+$('discard').onclick = () => {
+  const s = st?.state, c = s?.discard_top;
+  if (!c || !CARDS[c] || st.phase !== 'jogo') return;
+  sfx('clique');
+  zoomDescarte = true; verOpen = false;
+  const quem = s.last && s.last.card === c ? (s.last.by === me ? 'Jogada por ti' : 'Jogada por ' + pname(s.last.by)) : 'Última carta na descarte';
+  mostrarZoom(c, gseed() + ':d' + (s.discard_count ?? 0), quem, document.querySelector('#discard .gcard'));
+};
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
 
 function updateButtons() {
