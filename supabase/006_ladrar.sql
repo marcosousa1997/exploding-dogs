@@ -266,7 +266,7 @@ begin
     foreach b in array array['r1','r2','r3','r4','r5'] loop d := d || public.ed_rep(b, 4 + m); end loop;
     total := case when n <= 3 then n + 2 when n <= 5 then 6 else n + 2 end;
   end if;
-  d := public.ed_shuffle(d || public.ed_rep('osso', total - n));
+  d := public.ed_shuffle(d);  -- Ossos extra só entram depois de dar as cartas: todos começam com 1
   select jsonb_agg(to_jsonb(uid::text) order by random()) into ord from public.ed_jogadores where room_code = p_code;
   for i in 0..n - 1 loop
     u := ord->>i; h := '["osso"]'::jsonb;
@@ -274,7 +274,7 @@ begin
     hs := hs || jsonb_build_object(u, h);
     update public.ed_jogadores set seat = i, alive = true where room_code = p_code and uid = u::uuid;
   end loop;
-  d := public.ed_shuffle(d || public.ed_rep('bomba', n - 1));
+  d := public.ed_shuffle(d || public.ed_rep('osso', total - n) || public.ed_rep('bomba', n - 1));
   insert into public.ed_privado(room_code) values (p_code) on conflict (room_code) do nothing;
   update public.ed_privado set notes = '{}'::jsonb where room_code = p_code;
   update public.ed_salas set phase = 'jogo' where code = p_code;
