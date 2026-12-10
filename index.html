@@ -78,10 +78,10 @@
   .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--painel); border: 2px solid var(--linha); display: grid; place-items: center; font: 800 18px var(--tit); color: var(--papel); }
   .seats { display: flex; justify-content: space-around; gap: 4px; overflow-x: auto; padding: 4px 2px 2px; }
   .seat { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; transition: opacity .3s; }
-  .seat .av { position: relative; border-radius: 50%; border: 3px solid var(--tinta); background: var(--painel); padding: 3px; transition: box-shadow .3s, border-color .3s; }
+  .seat .av { position: relative; border-radius: 50%; border: 3px solid var(--tinta); background: var(--painel); padding: 2px; transition: box-shadow .3s, border-color .3s; }
   .seat.turn .av { border-color: var(--mostarda); box-shadow: 0 0 0 4px rgba(255,194,61,.28); animation: pulsar 1.4s ease-in-out infinite; }
-  .seat .bd { position: absolute; right: -8px; bottom: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--papel); color: var(--tinta); border: 2px solid var(--tinta); font: 800 12px Inter, sans-serif; display: grid; place-items: center; padding: 0 4px; }
-  .seat .nm { font-size: 12px; font-weight: 700; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .bd { position: absolute; right: -8px; bottom: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--papel); color: var(--tinta); border: 2px solid var(--tinta); font: 800 12px Inter, sans-serif; display: grid; place-items: center; padding: 0 4px; }
+  .seat .nm { font-size: 13px; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .seat.dead { opacity: .42; }
   .mesa { background: var(--painel); border: 3px solid var(--tinta); border-radius: 120px / 60px; padding: 22px 0 18px; display: flex; justify-content: center; align-items: center; gap: 38px; position: relative; flex: none; }
   .monte { position: relative; width: 100px; height: 140px; }
@@ -327,6 +327,12 @@ function dog(col, size = 44, dead = false) {
   return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"><img class="lc" src="img/d${i}.webp" alt="" draggable="false" loading="lazy"></span>`;
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
+function seatSize(n) {
+  const h = window.innerHeight || 800, w = Math.min(window.innerWidth || 375, 520);
+  let sz = n <= 3 ? 68 : n <= 4 ? 62 : n <= 6 ? 52 : 44;
+  if (h < 700) sz = Math.min(sz, 50);
+  return Math.min(sz, Math.floor((w - 28) / n) - 14);
+}
 function avatar(p, size = 40) { return dog(pcol(p), size, p && p.alive === false && st?.phase !== 'lobby'); }
 // variantes de desenho (cada Bola / Osso pode ter um cartoon diferente)
 const VARS = { bomba: ['bomba', 'bomba2', 'bomba3', 'bomba4', 'bomba5'], osso: ['osso', 'osso2', 'osso3', 'osso4', 'osso5'] };
@@ -421,7 +427,7 @@ $('bt-regras').onclick = openRegras; $('bt-ajuda').onclick = openRegras;
 
 // ---------- entrada ----------
 function renderColors() {
-  $('cores').innerHTML = COLORS.slice(0, 6).map((c, i) => `<button class="${i === myColor ? 'sel' : ''}" data-i="${i}" aria-label="Cão ${i + 1}">${dog(c, 42)}</button>`).join('');
+  $('cores').innerHTML = COLORS.slice(0, 6).map((c, i) => `<button class="${i === myColor ? 'sel' : ''}" data-i="${i}" aria-label="Cão ${i + 1}">${dog(c, 44)}</button>`).join('');
 }
 $('cores').onclick = e => { const b = e.target.closest('button'); if (!b) return; myColor = Number(b.dataset.i); localStorage.setItem('ed_cor', myColor); renderColors(); sfx('clique'); };
 $('in-nome').value = localStorage.getItem('ed_nome') || '';
@@ -495,7 +501,7 @@ function renderLobby() {
   show('s-espera');
   if (!['regras'].includes(modalKind)) closeModal();
   $('esp-codigo').innerHTML = st.code.split('').map(ch => `<div class="tile">${esc(ch)}</div>`).join('');
-  $('esp-lista').innerHTML = st.players.map(p => `<div class="jog">${dog(pcol(p), 40)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
+  $('esp-lista').innerHTML = st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
     + (st.players.length < 8 ? '<div class="espera">À espera de mais cães…</div>' : '');
   $('esp-titulo').textContent = `${st.players.length} de 8`;
   const host = st.host === me, n = st.players.length;
@@ -555,7 +561,7 @@ function renderGame(prev) {
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  $('seats').innerHTML = players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, 38)}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join('');
+  $('seats').innerHTML = players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join('');
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
@@ -721,7 +727,7 @@ function renderNao() {
     const cancel = p.nopes % 2 === 1;
     const actor = st.players.find(x => x.uid === p.action.by);
     const veredito = p.nopes ? `<div class="veredito" style="background:${cancel ? 'var(--tomate)' : 'var(--menta)'}">${p.last === me ? 'Ladraste!' : esc(pname(p.last)) + ' ladrou!'} A jogada vai ser ${cancel ? 'cancelada' : 'feita'}</div>` : '';
-    openModal('nao', `<div class="quem">${dog(pcol(actor), 36)}<div>${actionText(p.action)}</div></div>
+    openModal('nao', `<div class="quem">${dog(pcol(actor), 52)}<div>${actionText(p.action)}</div></div>
       <div class="palco"><div class="${novo ? 'principal' : ''}" style="transform:rotate(-5deg)">${cardHTML(p.action.cards[0], 'big')}</div>${p.nopes ? `<div class="carimbo">${cardHTML('nao', 'mini')}</div>` : ''}</div>
       ${veredito}
       <div class="contagem"><svg class="anel" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#3A3150" stroke-width="7"/><circle id="nao-arc" cx="32" cy="32" r="26" fill="none" stroke="#FFC23D" stroke-width="7" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="0" transform="rotate(-90 32 32)"/><text id="nao-s" x="32" y="41" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="26" fill="#FFF6E8">6</text></svg>
@@ -791,7 +797,7 @@ $('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', '
 function chooseTarget(title, cb) {
   const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
   if (others.length === 1) return cb(others[0].uid);
-  openModal('target', `<h2>${esc(title)}</h2><div style="display:flex;flex-direction:column;gap:8px">${others.map(p => `<button class="alvo" data-u="${p.uid}">${dog(pcol(p), 40)}<span style="flex:1">${esc(p.name)}</span><span class="muted" style="font-weight:600;font-size:13px">${p.cards} cartas</span></button>`).join('')}</div><button class="fantasma" id="m-cancel">Cancelar</button>`);
+  openModal('target', `<h2>${esc(title)}</h2><div style="display:flex;flex-direction:column;gap:8px">${others.map(p => `<button class="alvo" data-u="${p.uid}">${dog(pcol(p), 56)}<span style="flex:1">${esc(p.name)}</span><span class="muted" style="font-weight:600;font-size:13px">${p.cards} cartas</span></button>`).join('')}</div><button class="fantasma" id="m-cancel">Cancelar</button>`);
   $('modal-body').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { closeModal(); cb(b.dataset.u); });
   $('m-cancel').onclick = closeModal;
 }
@@ -821,7 +827,7 @@ function openGive() {
   if (modalKind === 'give') return;
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const from = st.players.find(p => p.uid === st.state.pending.from);
-  openModal('give', `<div class="quem">${dog(pcol(from), 40)}<h2>${esc(pname(st.state.pending.from))} pediu-te patinha</h2></div><p class="muted" style="margin:0">Escolhe a carta que lhe dás.</p><div class="cards">${(() => { const k = {}; return hand.map(c => { k[c] = (k[c] || 0) + 1; return cardHTML(c, 'mini', gseed() + ':m' + me + ':' + c + k[c]); }).join(''); })()}</div>`);
+  openModal('give', `<div class="quem">${dog(pcol(from), 52)}<h2>${esc(pname(st.state.pending.from))} pediu-te patinha</h2></div><p class="muted" style="margin:0">Escolhe a carta que lhe dás.</p><div class="cards">${(() => { const k = {}; return hand.map(c => { k[c] = (k[c] || 0) + 1; return cardHTML(c, 'mini', gseed() + ':m' + me + ':' + c + k[c]); }).join(''); })()}</div>`);
   $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = async () => {
     closeModal(); modalKind = 'give-wait'; sfx('jogar');
     try { await rpc('ed_dar', { p_code: room, p_card: el.dataset.c }); } catch (e) { toast(errMsg(e)); }
@@ -856,7 +862,7 @@ function showBoom(bm) {
     ${bits}
     <div class="bola${salvo ? '' : ' expl'}"><img src="img/${salvo ? arte('osso', gseed() + ':u' + (st?.state?.st_desarmes ?? 0)) : 'explodido'}.webp" alt=""></div>
     <div class="bum">${salvo ? 'UFA!' : 'BUM!'}</div>
-    <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 40, !salvo)}<b>${salvo ? `${esc(quem)} ${bm.who === me ? 'desarmaste' : 'desarmou'} a Bola!` : `${esc(quem)} ${bm.who === me ? 'explodiste' : 'explodiu'}!`}</b></div>
+    <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 60, !salvo)}<b>${salvo ? `${esc(quem)} ${bm.who === me ? 'desarmaste' : 'desarmou'} a Bola!` : `${esc(quem)} ${bm.who === me ? 'explodiste' : 'explodiu'}!`}</b></div>
       <span>${salvo ? 'Um Osso Desarmador salvou o dia. A Bola volta para o monte, escondida.' : `Sem Osso, não há salvação. ${st.phase === 'fim' ? 'Acabou a partida.' : `Restam ${vivos} cães na mesa.`}`}</span></div>
     <div class="toque">toca para continuar</div>`;
   b.classList.add('on');
@@ -872,14 +878,14 @@ function renderEnd() {
   if (!st || st.phase !== 'fim') return;
   show('s-fim'); if (modalKind !== 'regras') closeModal();
   const s = st.state, w = s.winner, wp = st.players.find(p => p.uid === w);
-  $('fim-av').innerHTML = dog(pcol(wp), 120);
+  $('fim-av').innerHTML = dog(pcol(wp), 140);
   $('fim-titulo').textContent = w === me ? 'Ganhaste!' : `${pname(w)} ganhou!`;
   $('fim-sub').textContent = w === me ? 'O último cão de pé. Auuuuu!' : 'O último cão de pé. Para a próxima é que é.';
   const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
   $('fim-stats').innerHTML = stat(s.st_desarmes || 0, 'Bolas desarmadas') + stat(s.st_naos || 0, 'Nãos ladrados') + stat(st.players.filter(p => p.seat !== null).length, 'Cães na mesa');
   const out = [...(s.out || [])].reverse();
-  const top = `<div class="rank" style="border-color:var(--mostarda)"><div style="width:22px;font:800 16px var(--tit);color:var(--mostarda)">1</div>${dog(pcol(wp), 34)}<div style="flex:1;font-weight:700">${esc(pname(w))}${w === me ? ' (tu)' : ''}</div><div style="font-size:13px;color:var(--mostarda);font-weight:700">vencedor</div></div>`;
-  $('fim-lista').innerHTML = top + out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 34, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}${u === me ? ' (tu)' : ''}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join('');
+  const top = `<div class="rank" style="border-color:var(--mostarda)"><div style="width:22px;font:800 16px var(--tit);color:var(--mostarda)">1</div>${dog(pcol(wp), 46)}<div style="flex:1;font-weight:700">${esc(pname(w))}${w === me ? ' (tu)' : ''}</div><div style="font-size:13px;color:var(--mostarda);font-weight:700">vencedor</div></div>`;
+  $('fim-lista').innerHTML = top + out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 46, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}${u === me ? ' (tu)' : ''}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join('');
   const host = st.host === me;
   $('bt-outra').style.display = host ? '' : 'none';
   $('fim-info').textContent = host ? '' : 'À espera que o anfitrião comece outra partida…';
