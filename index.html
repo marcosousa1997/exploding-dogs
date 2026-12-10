@@ -49,8 +49,8 @@
 
   /* entrada */
   .logo { display: flex; flex-direction: column; gap: 8px; position: relative; }
-  .medalha { width: 104px; height: 104px; border-radius: 50%; background: #fff; border: 4px solid var(--papel); box-shadow: 0 0 0 4px var(--tinta), 0 8px 0 4px var(--tinta); overflow: hidden; display: grid; place-items: center; animation: baloica 3s ease-in-out infinite; }
-  .medalha img { width: 112%; height: 112%; object-fit: contain; }
+  .medalha { width: 150px; height: 150px; margin: -18px 0 -14px -18px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); display: grid; place-items: center; animation: baloica 3s ease-in-out infinite; }
+  .medalha img { width: 100%; height: 100%; object-fit: contain; }
   @keyframes baloica { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-3px); } }
   .marca { margin: 10px 0 0; font-family: var(--tit); font-weight: 800; font-size: 56px; line-height: .86; letter-spacing: -1px; text-shadow: 0 5px 0 var(--tomate); }
   .deco { position: absolute; pointer-events: none; }
@@ -187,13 +187,13 @@
   .costas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 6px 0; }
   .costas button { padding: 0; border: 0; background: transparent; width: 72px; height: 101px; transition: transform .15s; }
   .costas button .verso { width: 72px; height: 101px; border-radius: 10px; padding: 3px; }
-  .costas button .verso .md { width: 40px; height: 40px; } .costas button .verso .t { font-size: 7px; }
+  .costas button .verso .md { width: 50px; height: 50px; } .costas button .verso .t { font-size: 7px; }
   .costas button:nth-child(odd) { transform: rotate(-3deg); } .costas button:nth-child(even) { transform: rotate(3deg); }
   .costas button:active, .costas button.pega { transform: translateY(-14px) scale(1.08); }
   .verso { width: 100px; height: 140px; border-radius: 12px; border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); background: var(--tinta); padding: 4px; }
   .verso .in { height: 100%; border-radius: 8px; border: 2px solid var(--papel); background: repeating-linear-gradient(45deg, #2B2238 0 7px, #251D31 7px 14px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-  .verso .md { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 2px solid var(--papel); box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; display: grid; place-items: center; }
-  .verso .md img { width: 112%; height: 112%; object-fit: contain; }
+  .verso .md { width: 70px; height: 70px; display: grid; place-items: center; }
+  .verso .md img { width: 100%; height: 100%; object-fit: contain; }
   .verso .t { font: 800 9px/0.95 var(--tit); color: var(--papel); text-align: center; letter-spacing: .03em; }
 
   /* folhas (modais) */
@@ -286,7 +286,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 38</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 39</div>
   </div>
 </section>
 
