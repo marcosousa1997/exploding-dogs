@@ -39,6 +39,10 @@
   .rot { font-family: var(--tit); font-weight: 800; font-size: 13px; letter-spacing: 2px; color: var(--suave); }
   .err { color: #FF8A7A; min-height: 1.2em; font-size: 14px; text-align: center; }
   .dog { display: block; flex: none; }
+  .cao { position: relative; border-radius: 50%; border: 3px solid var(--c); background: #fff; box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; }
+  .cao img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cao.morto img { filter: grayscale(1) brightness(.75) contrast(1.1); }
+  .cao.morto::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--tomate); font-family: var(--tit); font-weight: 800; line-height: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 
   /* entrada */
   .logo { display: flex; flex-direction: column; gap: 8px; position: relative; }
@@ -168,7 +172,7 @@
 
   /* fim */
   .coroa { display: block; margin: 0 auto -18px; position: relative; z-index: 2; animation: baloica 2.5s ease-in-out infinite; }
-  .vencedor { margin: 0 auto; border-radius: 50%; background: var(--papel); border: 4px solid var(--tinta); box-shadow: 0 6px 0 var(--tinta); padding: 10px; animation: salta 1.4s ease-in-out infinite; }
+  .vencedor { margin: 0 auto; border-radius: 50%; background: var(--papel); border: 4px solid var(--tinta); box-shadow: 0 6px 0 var(--tinta); padding: 6px; animation: salta 1.4s ease-in-out infinite; }
   @keyframes salta { 50% { transform: translateY(-8px); } }
   .stats { display: flex; gap: 10px; }
   .stat { flex: 1; background: var(--noite); border: 3px solid var(--tinta); border-radius: 16px; padding: 10px 6px; text-align: center; }
@@ -313,9 +317,8 @@ let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
 // ---------- peças visuais ----------
 function dog(col, size = 44, dead = false) {
-  const eyes = dead ? '<path d="M20 26l6 6M26 26l-6 6M34 26l6 6M40 26l-6 6" stroke-width="3"/>'
-    : '<circle cx="23" cy="29" r="3.5" fill="#1B1524" stroke="none"/><circle cx="37" cy="29" r="3.5" fill="#1B1524" stroke="none"/>';
-  return `<svg class="dog" viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true"><g stroke="#1B1524" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18Q2 28 8 46q8-6 10-22z" fill="#6E4A33"/><path d="M48 18q10 10 4 28-8-6-10-22z" fill="#6E4A33"/><circle cx="30" cy="32" r="20" fill="${col}"/>${eyes}<ellipse cx="30" cy="42" rx="9" ry="6.5" fill="#FFF6E8"/><ellipse cx="30" cy="38.5" rx="4" ry="3" fill="#1B1524" stroke="none"/></g></svg>`;
+  const i = Math.max(0, COLORS.indexOf(col)) % 6, b = Math.max(2, Math.round(size * 0.07));
+  return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"></span>`;
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
 function avatar(p, size = 40) { return dog(pcol(p), size, p && p.alive === false && st?.phase !== 'lobby'); }
