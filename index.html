@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f1a2e">
 <title>Exploding Dogs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -61,15 +62,20 @@
   .log { background: var(--panel); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); max-height: 92px; overflow-y: auto; }
   .log div:last-child { color: var(--ink); }
   .hand-wrap { margin-top: auto; }
-  .hand { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 4px; }
+  .hand { display: flex; gap: 6px; overflow-x: auto; padding: 20px 2px 8px; }
   .actions { display: flex; gap: 8px; margin-top: 6px; }
   .actions button { flex: 1; }
 
-  .gcard { flex: none; width: 78px; height: 112px; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; color: #1b1427; font-size: 11px; font-weight: 700; line-height: 1.1; border: 3px solid rgba(0,0,0,.15); transition: transform .12s; cursor: pointer; user-select: none; }
-  .gcard .ic { font-size: 32px; }
-  .gcard.sel { transform: translateY(-10px); border-color: var(--ink); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
-  .gcard.big { width: 96px; height: 136px; font-size: 13px; }
-  .gcard.big .ic { font-size: 40px; }
+  .gcard { flex: none; width: 84px; height: 118px; box-sizing: border-box; border-radius: 10px; padding: 4px; display: flex; flex-direction: column; color: #1B1524; border: 2.5px solid #1B1524; box-shadow: 0 3px 0 #1B1524; transition: transform .15s; cursor: pointer; user-select: none; font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+  .gcard .pn { flex: 1; background: #fff; border-radius: 7px; border: 2px solid #1B1524; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+  .gcard .tg { font-size: 7px; font-weight: 800; letter-spacing: .08em; padding: 3px 5px 0; }
+  .gcard .ar { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  .gcard .ar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .gcard .nm { font-size: 10px; font-weight: 800; line-height: 1.02; text-align: center; padding: 1px 3px 5px; }
+  .gcard .no { position: absolute; left: 3px; top: 0; transform: rotate(-10deg); background: #E83A55; color: #fff; border: 1.5px solid #1B1524; border-radius: 5px; padding: 0 4px; font-size: 9px; font-weight: 800; }
+  .gcard.sel { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--accent), 0 8px 0 #1B1524; }
+  .gcard.big { width: 112px; height: 158px; }
+  .gcard.big .nm { font-size: 13px; } .gcard.big .tg { font-size: 8px; } .gcard.big .no { font-size: 12px; }
 
   .modal-bg { position: fixed; inset: 0; background: rgba(10,6,20,.75); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
   .modal-bg.on { display: flex; }
@@ -170,19 +176,19 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const COLORS = ['#ffb347', '#7ed6df', '#ff7eb6', '#9be36d', '#c39bff', '#ffd95a', '#ff8a65', '#6fb7ff'];
 const CARDS = {
-  bomba:   { nome: 'Bola Explosiva',    ic: '💣', cor: '#ff5d5d', txt: 'Explodes, a não ser que tenhas um Osso.' },
-  osso:    { nome: 'Osso Desarmador',   ic: '🦴', cor: '#5fd39a', txt: 'Salva-te de uma Bola Explosiva.' },
-  ataque:  { nome: 'Ataque da Matilha', ic: '⚔️', cor: '#ffa36b', txt: 'Acabas a vez sem tirar; o seguinte joga 2 turnos.' },
-  passeio: { nome: 'Passeio',           ic: '🦮', cor: '#7ed6df', txt: 'Acabas um turno sem tirar carta.' },
-  patinha: { nome: 'Pedir Patinha',     ic: '🐾', cor: '#c39bff', txt: 'Um jogador dá-te uma carta à escolha dele.' },
-  abanar:  { nome: 'Abanar o Canil',    ic: '🌀', cor: '#ffd95a', txt: 'Baralha o monte.' },
-  farejar: { nome: 'Farejar',           ic: '👃', cor: '#ff7eb6', txt: 'Vês as 3 cartas de cima.' },
-  nao:     { nome: 'Ladrar Não',        ic: '🚫', cor: '#e0e0e0', txt: 'Cancela uma ação.' },
-  r1: { nome: 'Salsicha Comprido', ic: '🌭', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
-  r2: { nome: 'Cão Despenteado',   ic: '🐩', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
-  r3: { nome: 'Cão de Óculos',     ic: '🤓', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
-  r4: { nome: 'Bulldog Rabugento', ic: '😤', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
-  r5: { nome: 'Galgo Apressado',   ic: '💨', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+  bomba:   { nome: 'Bola Explosiva',    ic: '💣', cor: '#FF5A36', txt: 'Explodes, a não ser que tenhas um Osso.' },
+  osso:    { nome: 'Osso Desarmador',   ic: '🦴', cor: '#2EC4B6', txt: 'Salva-te de uma Bola Explosiva.' },
+  ataque:  { nome: 'Ataque da Matilha', ic: '⚔️', cor: '#FF8A3D', txt: 'Acabas a vez sem tirar; o seguinte joga 2 turnos.' },
+  passeio: { nome: 'Passeio',           ic: '🦮', cor: '#6FB7FF', txt: 'Acabas um turno sem tirar carta.' },
+  patinha: { nome: 'Pedir Patinha',     ic: '🐾', cor: '#9BE36D', txt: 'Um jogador dá-te uma carta à escolha dele.' },
+  abanar:  { nome: 'Abanar o Canil',    ic: '🌀', cor: '#FFC23D', txt: 'Baralha o monte.' },
+  farejar: { nome: 'Farejar',           ic: '👃', cor: '#FF8FC1', txt: 'Vês as 3 cartas de cima.' },
+  nao:     { nome: 'Ladrar Não',        ic: '🚫', cor: '#A08CFF', txt: 'Cancela uma ação.' },
+  r1: { nome: 'Salsicha Comprido', ic: '🌭', cor: '#D9B98C', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r2: { nome: 'Cão Despenteado',   ic: '🐩', cor: '#D9B98C', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r3: { nome: 'Cão de Óculos',     ic: '🤓', cor: '#D9B98C', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r4: { nome: 'Bulldog Rabugento', ic: '😤', cor: '#D9B98C', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r5: { nome: 'Galgo Apressado',   ic: '💨', cor: '#D9B98C', txt: 'Raça. Joga um par para roubar uma carta.' },
 };
 const BREEDS = ['r1', 'r2', 'r3', 'r4', 'r5'];
 const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao', 'r1', 'r2', 'r3', 'r4', 'r5', 'bomba'];
@@ -198,9 +204,10 @@ function show(id) { document.querySelectorAll('.screen').forEach(s => s.classLis
 function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), ms); }
 function errMsg(e) { return (e && (e.message || e.error_description)) || 'Algo correu mal'; }
 function avatar(p) { return `<div class="avatar" style="background:${COLORS[p.color % COLORS.length]}">${esc((p.name || '?')[0].toUpperCase())}</div>`; }
+const TAGS = { bomba: 'PERIGO', osso: 'DEFESA', nao: 'REAÇÃO', r1: 'RAÇA', r2: 'RAÇA', r3: 'RAÇA', r4: 'RAÇA', r5: 'RAÇA' };
 function cardHTML(c, extra = '') {
-  const d = CARDS[c] || { nome: c, ic: '❔', cor: '#ccc' };
-  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="ic">${d.ic}</div><div>${esc(d.nome)}</div></div>`;
+  const d = CARDS[c] || { nome: c, cor: '#ccc' };
+  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg">${TAGS[c] || 'AÇÃO'}</div><div class="ar"><img src="img/${c}.webp" alt="" loading="lazy">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
 }
 const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || '?';
 
