@@ -86,7 +86,7 @@
   .nao-bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .nao-bar div { height: 100%; background: var(--accent); transition: width .25s linear; }
   #m-ladrar { background: var(--danger); color: #fff; font-size: 20px; padding: 16px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 12px; z-index: 40; display: none; max-width: 90%; text-align: center; }
+  .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 12px; z-index: 40; display: none; max-width: 90%; text-align: center; }
   .toast.on { display: block; }
 </style>
 </head>
@@ -112,6 +112,7 @@
   <div class="muted">Código da sala</div>
   <div class="code" id="esp-codigo">----</div>
   <div class="row" style="margin:6px 0 14px"><button class="ghost" id="bt-partilhar">Partilhar link</button></div>
+  <div class="card-panel col" id="opcoes" style="margin-bottom:14px"></div>
   <h2 id="esp-titulo">Jogadores</h2>
   <div class="plist" id="esp-lista"></div>
   <div style="margin-top:auto" class="col">
@@ -130,6 +131,7 @@
     <div class="pile discard" id="discard">descarte</div>
   </div>
   <div class="status" id="status"></div>
+  <div id="timer" style="text-align:center;font-size:13px;min-height:1em;margin-top:-6px"></div>
   <div class="log" id="log"></div>
   <div class="hand-wrap">
     <div class="muted" style="font-size:13px">A tua mão (<span id="hand-n">0</span>)</div>
@@ -188,7 +190,7 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-let me = null, room = null, st = null, sel = [], chan = null, busy = false, lastBoom = null, modalKind = null;
+let me = null, room = null, st = null, selIdx = [], handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
 let clockOffset = 0, noteSeen = undefined, naoKey = null, autoPassKey = null, resolveKey = null;
 let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
@@ -276,7 +278,7 @@ async function refresh() {
 }
 
 function leaveLocal() {
-  room = null; st = null; sel = []; noteSeen = undefined;
+  room = null; st = null; selIdx = []; noteSeen = undefined;
   localStorage.removeItem('ed_sala');
   history.replaceState(null, '', location.pathname);
   if (chan) { sb.removeChannel(chan); chan = null; }
@@ -297,9 +299,30 @@ function renderLobby() {
   $('esp-lista').innerHTML = st.players.map(p => `<div class="pitem">${avatar(p)}<div>${esc(p.name)}${p.uid === st.host ? ' <span class="muted">· anfitrião</span>' : ''}${p.uid === me ? ' <span class="muted">· tu</span>' : ''}</div></div>`).join('');
   $('esp-titulo').textContent = `Jogadores (${st.players.length}/8)`;
   const host = st.host === me, n = st.players.length;
+  renderOptions(host, n);
   $('bt-comecar').style.display = host ? '' : 'none';
   $('bt-comecar').disabled = n < 2;
   $('esp-info').textContent = host ? (n < 2 ? 'Precisas de pelo menos 2 jogadores.' : '') : 'À espera que o anfitrião comece…';
+}
+
+function renderOptions(host, n) {
+  const o = st.settings || {};
+  const tempo = Number(o.tempo || 0);
+  if (!host) {
+    $('opcoes').innerHTML = `<div class="muted" style="font-size:14px">Combos especiais: <b>${o.especiais ? 'sim' : 'não'}</b> · Tempo por turno: <b>${tempo ? tempo + ' s' : 'ilimitado'}</b>${n <= 3 ? ` · Modo rápido: <b>${o.rapido ? 'sim' : 'não'}</b>` : ''}</div>`;
+    return;
+  }
+  const chip = (on, label, key, val) => `<button class="${on ? '' : 'ghost'}" data-k="${key}" data-v="${val}" style="padding:8px 12px">${label}</button>`;
+  $('opcoes').innerHTML = `<div><b>Opções da sala</b></div>
+    <div class="row" style="justify-content:space-between"><span>Combos especiais<br><span class="muted" style="font-size:12px">pares e trios de qualquer carta, 5 diferentes</span></span><span class="row">${chip(!o.especiais, 'Não', 'especiais', 'false')}${chip(!!o.especiais, 'Sim', 'especiais', 'true')}</span></div>
+    <div class="row" style="justify-content:space-between"><span>Tempo por turno</span><span class="row">${chip(tempo === 0, '∞', 'tempo', 0)}${chip(tempo === 60, '60 s', 'tempo', 60)}${chip(tempo === 30, '30 s', 'tempo', 30)}</span></div>
+    ${n <= 3 ? `<div class="row" style="justify-content:space-between"><span>Modo rápido<br><span class="muted" style="font-size:12px">tira um terço do baralho</span></span><span class="row">${chip(!o.rapido, 'Não', 'rapido', 'false')}${chip(!!o.rapido, 'Sim', 'rapido', 'true')}</span></div>` : ''}`;
+  $('opcoes').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+    const v = b.dataset.v, next = { especiais: !!o.especiais, tempo, rapido: !!o.rapido };
+    next[b.dataset.k] = b.dataset.k === 'tempo' ? Number(v) : v === 'true';
+    try { await rpc('ed_opcoes', { p_code: room, p_settings: next }); } catch (e) { toast(errMsg(e)); }
+    refresh();
+  });
 }
 
 $('bt-partilhar').onclick = async () => {
@@ -309,7 +332,7 @@ $('bt-partilhar').onclick = async () => {
 $('bt-comecar').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); refresh(); } catch (e) { $('err-espera').textContent = errMsg(e); } };
 $('bt-sair').onclick = async () => { try { await rpc('ed_sair', { p_code: room }); } catch {} leaveLocal(); };
 $('bt-fim-sair').onclick = $('bt-sair').onclick;
-$('bt-outra').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); sel = []; refresh(); } catch (e) { toast(errMsg(e)); } };
+$('bt-outra').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); selIdx = []; refresh(); } catch (e) { toast(errMsg(e)); } };
 
 // ---------- jogo ----------
 function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null; }
@@ -330,6 +353,7 @@ function renderGame(prev) {
   let txt = '', mine = false;
   if (st.phase === 'jogo') {
     if (s.pending?.type === 'nao') txt = s.pending.nopes % 2 ? '🚫 A jogada vai ser cancelada…' : 'Alguém quer ladrar Não?';
+    else if (s.pending?.type === 'descarte') txt = s.pending.who === me ? 'Escolhe uma carta da descarte' : `${pname(s.pending.who)} está a escolher da descarte…`;
     else if (s.pending?.type === 'osso') txt = s.pending.who === me ? 'Esconde a Bola Explosiva no baralho' : `${pname(s.pending.who)} está a esconder a Bola…`;
     else if (s.pending?.type === 'patinha') txt = s.pending.to === me ? `Dá uma carta a ${pname(s.pending.from)}` : `${pname(s.pending.to)} está a escolher uma carta para ${pname(s.pending.from)}`;
     else if (cur === me) { txt = 'É a tua vez' + (s.turns > 1 ? ` (${s.turns} turnos)` : ''); mine = true; }
@@ -341,16 +365,10 @@ function renderGame(prev) {
 
   // mão
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-  // manter seleção válida
-  const counts = {}; hand.forEach(c => counts[c] = (counts[c] || 0) + 1);
-  const selCount = {}; sel = sel.filter(c => { selCount[c] = (selCount[c] || 0) + 1; return selCount[c] <= (counts[c] || 0); });
-  if (!myTurn()) sel = [];
-  const used = {};
-  $('hand').innerHTML = hand.map((c, i) => {
-    used[c] = (used[c] || 0) + 1;
-    const isSel = sel.filter(x => x === c).length >= used[c];
-    return cardHTML(c, isSel ? 'sel' : '').replace('data-c=', `data-i="${i}" data-c=`);
-  }).join('');
+  // seleção por posição; limpa se a mão mudou ou não é a tua vez
+  if (hand.join() !== handKey || !myTurn()) { selIdx = []; handKey = hand.join(); }
+  curHand = hand;
+  $('hand').innerHTML = hand.map((c, i) => cardHTML(c, selIdx.includes(i) ? 'sel' : '').replace('data-c=', `data-i="${i}" data-c=`)).join('');
   $('hand-n').textContent = hand.length;
   updateButtons();
 
@@ -366,7 +384,8 @@ function renderGame(prev) {
   if (st.phase === 'jogo' && s.pending?.type === 'nao') renderNao();
   else if (st.phase === 'jogo' && s.pending?.type === 'osso' && s.pending.who === me) openDefuse();
   else if (st.phase === 'jogo' && s.pending?.type === 'patinha' && s.pending.to === me) openGive();
-  else if (['defuse', 'give', 'nao'].includes(modalKind)) closeModal();
+  else if (st.phase === 'jogo' && s.pending?.type === 'descarte' && s.pending.who === me) openDiscard();
+  else if (['defuse', 'give', 'nao', 'discard'].includes(modalKind)) closeModal();
 }
 
 function updateButtons() {
@@ -374,11 +393,17 @@ function updateButtons() {
   $('bt-tirar').disabled = !t;
   const ok = t && validPlay();
   $('bt-jogar').disabled = !ok;
-  $('bt-jogar').textContent = sel.length === 3 ? 'Jogar trio' : sel.length === 2 ? 'Jogar par' : 'Jogar';
+  const n = selIdx.length;
+  $('bt-jogar').textContent = n === 5 ? 'Jogar 5 diferentes' : n === 3 ? 'Jogar trio' : n === 2 ? 'Jogar par' : 'Jogar';
 }
+const esp = () => !!st?.settings?.especiais;
+function selCards() { return selIdx.map(i => curHand[i]); }
 function validPlay() {
-  if (sel.length === 1) return !['bomba', 'osso', 'nao', ...BREEDS].includes(sel[0]);
-  if (sel.length === 2 || sel.length === 3) return BREEDS.includes(sel[0]) && sel.every(x => x === sel[0]);
+  const c = selCards(), n = c.length;
+  if (c.includes('bomba')) return false;
+  if (n === 1) return !['osso', 'nao', ...BREEDS].includes(c[0]);
+  if (n === 2 || n === 3) return c.every(x => x === c[0]) && (BREEDS.includes(c[0]) || esp());
+  if (n === 5) return esp() && new Set(c).size === 5;
   return false;
 }
 
@@ -386,13 +411,11 @@ $('hand').onclick = e => {
   const el = e.target.closest('.gcard'); if (!el) return;
   const c = el.dataset.c;
   if (!myTurn()) { cardInfo(c); return; }
-  if (el.classList.contains('sel')) { const i = sel.lastIndexOf(c); if (i >= 0) sel.splice(i, 1); }
-  else {
-    if (sel.length && !(sel.length < 3 && BREEDS.includes(c) && sel.every(x => x === c))) sel = [];
-    sel.push(c);
-  }
+  const i = Number(el.dataset.i);
+  if (selIdx.includes(i)) selIdx = selIdx.filter(x => x !== i);
+  else if (selIdx.length < 5) selIdx.push(i);
   renderGame(st);
-  const d = CARDS[c]; if (d && sel.length === 1 && sel[0] === c) toast(d.nome + ': ' + d.txt, 2200);
+  if (selIdx.length === 1 && selIdx[0] === i) cardInfo(c);
 };
 function cardInfo(c) { const d = CARDS[c]; if (d) toast(d.nome + ': ' + d.txt, 2600); }
 
@@ -407,18 +430,19 @@ $('bt-tirar').onclick = async () => {
 
 $('bt-jogar').onclick = async () => {
   if (!validPlay()) return;
-  const c = sel[0];
-  if (sel.length === 3) return chooseTarget('A quem pedes uma carta?', uid => chooseCard(uid, card => trio(c, uid, card)));
-  const needsTarget = sel.length === 2 || c === 'patinha';
-  if (needsTarget) return chooseTarget(sel.length === 2 ? 'A quem queres roubar uma carta?' : 'A quem pedes patinha?', uid => play([...sel], uid));
-  play([...sel], null);
+  const cards = selCards(), c = cards[0];
+  if (cards.length === 5) return play(cards, null);
+  if (cards.length === 3) return chooseTarget('A quem pedes uma carta?', uid => chooseCard(uid, card => trio(c, uid, card)));
+  const needsTarget = cards.length === 2 || c === 'patinha';
+  if (needsTarget) return chooseTarget(cards.length === 2 ? 'A quem queres roubar uma carta?' : 'A quem pedes patinha?', uid => play(cards, uid));
+  play(cards, null);
 };
 
 async function play(cards, alvo) {
   busy = true; updateButtons();
   try {
     await rpc('ed_jogar', { p_code: room, p_cards: cards, p_alvo: alvo });
-    sel = [];
+    selIdx = [];
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 }
@@ -427,13 +451,13 @@ async function trio(raca, alvo, pedido) {
   busy = true; updateButtons();
   try {
     await rpc('ed_trio', { p_code: room, p_raca: raca, p_alvo: alvo, p_pedido: pedido });
-    sel = [];
+    selIdx = [];
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 }
 
 function chooseCard(alvo, cb) {
-  const list = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'r1', 'r2', 'r3', 'r4', 'r5'];
+  const list = ['osso', 'nao', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'r1', 'r2', 'r3', 'r4', 'r5'];
   openModal('pick', `<h2>Que carta pedes a ${esc(pname(alvo))}?</h2><p class="muted" style="margin:0">Se a tiver, tem de ta dar. Se não, ficas sem nada.</p><div class="cards">${list.map(c => cardHTML(c)).join('')}</div><button class="ghost" id="m-cancel">Cancelar</button>`);
   $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = () => { closeModal(); cb(el.dataset.c); });
   $('m-cancel').onclick = closeModal;
@@ -444,7 +468,8 @@ function naoLeft() { const p = st?.state?.pending; return p ? Date.parse(p.deadl
 function actionText(a) {
   const by = pname(a.by), al = a.alvo ? pname(a.alvo) : '';
   if (a.kind === 'par') return `${by} jogou um par de ${CARDS[a.cards[0]].nome} para roubar a ${al}`;
-  if (a.kind === 'trio') return `${by} jogou um trio e pede ${CARDS[a.pedido].nome} a ${al}`;
+  if (a.kind === 'trio') return `${by} jogou um trio de ${CARDS[a.cards[0]].nome} e pede ${CARDS[a.pedido].nome} a ${al}`;
+  if (a.kind === 'cinco') return `${by} jogou 5 cartas diferentes para ir buscar uma à descarte`;
   return `${by} jogou ${CARDS[a.cards[0]].nome}` + (al ? ` a ${al}` : '');
 }
 function renderNao() {
@@ -491,6 +516,22 @@ function tickNao() {
 setInterval(tickNao, 250);
 setInterval(() => { const p = st?.state?.pending; if (room && p?.type === 'nao' && naoLeft() < -1500) refresh(); }, 1500);
 
+// tempo por turno
+let tempoKey = null;
+function tickTempo() {
+  if (!st || st.phase !== 'jogo') return;
+  const t = Number(st.settings?.tempo || 0), s = st.state;
+  if (!t || !s.turn_at || s.pending?.type === 'nao') { $('timer') && ($('timer').textContent = ''); return; }
+  const left = Date.parse(s.turn_at) + t * 1000 - (Date.now() + clockOffset);
+  const el = $('timer');
+  if (el) { el.textContent = '⏱ ' + Math.max(0, Math.ceil(left / 1000)) + ' s'; el.style.color = left < 10000 ? 'var(--danger)' : 'var(--muted)'; }
+  if (left < -300 && tempoKey !== s.turn_at) {
+    tempoKey = s.turn_at;
+    setTimeout(async () => { try { await rpc('ed_tempo', { p_code: room }); } catch {} refresh(); }, Math.random() * 500);
+  }
+}
+setInterval(tickTempo, 500);
+
 // resultados privados (Farejar, roubo, trio)
 function handleNote() {
   const n = st.note;
@@ -506,7 +547,7 @@ function handleNote() {
 // ---------- modais ----------
 function openModal(kind, html) { modalKind = kind; $('modal-body').innerHTML = html; $('modal').classList.add('on'); }
 function closeModal() { modalKind = null; $('modal').classList.remove('on'); }
-$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao'].includes(modalKind)) closeModal(); };
+$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao', 'discard'].includes(modalKind)) closeModal(); };
 
 function chooseTarget(title, cb) {
   const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
@@ -544,6 +585,18 @@ function openGive() {
   $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = async () => {
     closeModal(); modalKind = 'give-wait';
     try { await rpc('ed_dar', { p_code: room, p_card: el.dataset.c }); } catch (e) { toast(errMsg(e)); }
+    modalKind = null; refresh();
+  });
+}
+
+function openDiscard() {
+  if (modalKind === 'discard') return;
+  const base = st.state.pending.base;
+  const avail = [...new Set((st.discard || []).slice(0, base).filter(c => c !== 'bomba'))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  openModal('discard', `<h2>♻️ Vai buscar uma carta à descarte</h2><p class="muted" style="margin:0">Escolhe a carta que queres levar para a mão.</p><div class="cards">${avail.map(c => cardHTML(c)).join('')}</div>`);
+  $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = async () => {
+    closeModal(); modalKind = 'discard-wait';
+    try { await rpc('ed_escolher', { p_code: room, p_card: el.dataset.c }); } catch (e) { toast(errMsg(e)); }
     modalKind = null; refresh();
   });
 }
