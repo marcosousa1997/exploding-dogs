@@ -20,6 +20,7 @@
   button { font: inherit; border: 0; border-radius: 12px; padding: 12px 16px; background: var(--accent);
     color: #2a1a00; font-weight: 700; cursor: pointer; }
   button.ghost { background: var(--panel2); color: var(--ink); font-weight: 600; }
+  #bt-jogar:not(:disabled) { background: var(--good); color: #0d2a1c; }
   button.danger { background: var(--danger); color: #fff; }
   button:disabled { opacity: .4; cursor: default; }
   input { font: inherit; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--panel2);
@@ -364,11 +365,11 @@ function updateButtons() {
   $('bt-tirar').disabled = !t;
   const ok = t && validPlay();
   $('bt-jogar').disabled = !ok;
-  $('bt-jogar').textContent = sel.length === 2 ? 'Jogar par' : 'Jogar';
+  $('bt-jogar').textContent = sel.length === 3 ? 'Jogar trio' : sel.length === 2 ? 'Jogar par' : 'Jogar';
 }
 function validPlay() {
   if (sel.length === 1) return !['bomba', 'osso', 'nao', ...BREEDS].includes(sel[0]);
-  if (sel.length === 2) return sel[0] === sel[1] && BREEDS.includes(sel[0]);
+  if (sel.length === 2 || sel.length === 3) return BREEDS.includes(sel[0]) && sel.every(x => x === sel[0]);
   return false;
 }
 
@@ -378,7 +379,7 @@ $('hand').onclick = e => {
   if (!myTurn()) { cardInfo(c); return; }
   if (el.classList.contains('sel')) { const i = sel.lastIndexOf(c); if (i >= 0) sel.splice(i, 1); }
   else {
-    if (sel.length && !(sel.length === 1 && sel[0] === c && BREEDS.includes(c))) sel = [];
+    if (sel.length && !(sel.length < 3 && BREEDS.includes(c) && sel.every(x => x === c))) sel = [];
     sel.push(c);
   }
   renderGame(st);
@@ -398,6 +399,7 @@ $('bt-tirar').onclick = async () => {
 $('bt-jogar').onclick = async () => {
   if (!validPlay()) return;
   const c = sel[0];
+  if (sel.length === 3) return chooseTarget('A quem pedes uma carta?', uid => chooseCard(uid, card => trio(c, uid, card)));
   const needsTarget = sel.length === 2 || c === 'patinha';
   if (needsTarget) return chooseTarget(sel.length === 2 ? 'A quem queres roubar uma carta?' : 'A quem pedes patinha?', uid => play([...sel], uid));
   play([...sel], null);
@@ -412,6 +414,23 @@ async function play(cards, alvo) {
     if (r.roubou) toast('Roubaste: ' + CARDS[r.roubou].nome);
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
+}
+
+async function trio(raca, alvo, pedido) {
+  busy = true; updateButtons();
+  try {
+    const r = await rpc('ed_trio', { p_code: room, p_raca: raca, p_alvo: alvo, p_pedido: pedido });
+    sel = [];
+    toast(r.recebeu ? 'Recebeste: ' + CARDS[r.recebeu].nome + ' 🎉' : pname(alvo) + ' não tinha essa carta');
+  } catch (e) { toast(errMsg(e)); }
+  busy = false; await refresh();
+}
+
+function chooseCard(alvo, cb) {
+  const list = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'r1', 'r2', 'r3', 'r4', 'r5'];
+  openModal('pick', `<h2>Que carta pedes a ${esc(pname(alvo))}?</h2><p class="muted" style="margin:0">Se a tiver, tem de ta dar. Se não, ficas sem nada.</p><div class="cards">${list.map(c => cardHTML(c)).join('')}</div><button class="ghost" id="m-cancel">Cancelar</button>`);
+  $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = () => { closeModal(); cb(el.dataset.c); });
+  $('m-cancel').onclick = closeModal;
 }
 
 // ---------- modais ----------
