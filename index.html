@@ -82,6 +82,10 @@
   .boom .txt { font-size: 26px; font-weight: 900; text-shadow: 0 2px 10px #000; padding: 0 20px; }
   @keyframes boom { 0% { background: rgba(255,120,40,.9); transform: scale(.6); } 20% { transform: scale(1.1); } 40% { transform: scale(1); } 100% { background: rgba(255,120,40,0); opacity: 0; } }
 
+  .nao-count { font-size: 56px; font-weight: 900; text-align: center; color: var(--accent); line-height: 1; }
+  .nao-bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+  .nao-bar div { height: 100%; background: var(--accent); transition: width .25s linear; }
+  #m-ladrar { background: var(--danger); color: #fff; font-size: 20px; padding: 16px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 12px; z-index: 40; display: none; max-width: 90%; text-align: center; }
   .toast.on { display: block; }
 </style>
@@ -185,6 +189,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 let me = null, room = null, st = null, sel = [], chan = null, busy = false, lastBoom = null, modalKind = null;
+let clockOffset = 0, noteSeen = undefined, naoKey = null, autoPassKey = null, resolveKey = null;
 let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
@@ -261,7 +266,9 @@ async function refresh() {
   try {
     const s = await rpc('ed_estado', { p_code: room });
     if (st && s.version < st.version) return;
+    clockOffset = Date.parse(s.now) - Date.now();
     const prev = st; st = s;
+    handleNote();
     render(prev);
   } catch (e) {
     if (/não existe|não estás/.test(errMsg(e))) { leaveLocal(); toast(errMsg(e)); }
@@ -269,7 +276,7 @@ async function refresh() {
 }
 
 function leaveLocal() {
-  room = null; st = null; sel = [];
+  room = null; st = null; sel = []; noteSeen = undefined;
   localStorage.removeItem('ed_sala');
   history.replaceState(null, '', location.pathname);
   if (chan) { sb.removeChannel(chan); chan = null; }
@@ -322,7 +329,8 @@ function renderGame(prev) {
   // estado do turno
   let txt = '', mine = false;
   if (st.phase === 'jogo') {
-    if (s.pending?.type === 'osso') txt = s.pending.who === me ? 'Esconde a Bola Explosiva no baralho' : `${pname(s.pending.who)} está a esconder a Bola…`;
+    if (s.pending?.type === 'nao') txt = s.pending.nopes % 2 ? '🚫 A jogada vai ser cancelada…' : 'Alguém quer ladrar Não?';
+    else if (s.pending?.type === 'osso') txt = s.pending.who === me ? 'Esconde a Bola Explosiva no baralho' : `${pname(s.pending.who)} está a esconder a Bola…`;
     else if (s.pending?.type === 'patinha') txt = s.pending.to === me ? `Dá uma carta a ${pname(s.pending.from)}` : `${pname(s.pending.to)} está a escolher uma carta para ${pname(s.pending.from)}`;
     else if (cur === me) { txt = 'É a tua vez' + (s.turns > 1 ? ` (${s.turns} turnos)` : ''); mine = true; }
     else txt = `Vez de ${pname(cur)}` + (s.turns > 1 ? ` (${s.turns} turnos)` : '');
@@ -355,9 +363,10 @@ function renderGame(prev) {
   if (!lastBoom && s.boom) lastBoom = s.boom.at;
 
   // modais que dependem do estado
-  if (st.phase === 'jogo' && s.pending?.type === 'osso' && s.pending.who === me) openDefuse();
+  if (st.phase === 'jogo' && s.pending?.type === 'nao') renderNao();
+  else if (st.phase === 'jogo' && s.pending?.type === 'osso' && s.pending.who === me) openDefuse();
   else if (st.phase === 'jogo' && s.pending?.type === 'patinha' && s.pending.to === me) openGive();
-  else if (modalKind === 'defuse' || modalKind === 'give') closeModal();
+  else if (['defuse', 'give', 'nao'].includes(modalKind)) closeModal();
 }
 
 function updateButtons() {
@@ -408,10 +417,8 @@ $('bt-jogar').onclick = async () => {
 async function play(cards, alvo) {
   busy = true; updateButtons();
   try {
-    const r = await rpc('ed_jogar', { p_code: room, p_cards: cards, p_alvo: alvo });
+    await rpc('ed_jogar', { p_code: room, p_cards: cards, p_alvo: alvo });
     sel = [];
-    if (r.farejar) showPeek(r.farejar);
-    if (r.roubou) toast('Roubaste: ' + CARDS[r.roubou].nome);
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 }
@@ -419,9 +426,8 @@ async function play(cards, alvo) {
 async function trio(raca, alvo, pedido) {
   busy = true; updateButtons();
   try {
-    const r = await rpc('ed_trio', { p_code: room, p_raca: raca, p_alvo: alvo, p_pedido: pedido });
+    await rpc('ed_trio', { p_code: room, p_raca: raca, p_alvo: alvo, p_pedido: pedido });
     sel = [];
-    toast(r.recebeu ? 'Recebeste: ' + CARDS[r.recebeu].nome + ' 🎉' : pname(alvo) + ' não tinha essa carta');
   } catch (e) { toast(errMsg(e)); }
   busy = false; await refresh();
 }
@@ -433,10 +439,74 @@ function chooseCard(alvo, cb) {
   $('m-cancel').onclick = closeModal;
 }
 
+// ---------- Ladrar Não ----------
+function naoLeft() { const p = st?.state?.pending; return p ? Date.parse(p.deadline) - (Date.now() + clockOffset) : 0; }
+function actionText(a) {
+  const by = pname(a.by), al = a.alvo ? pname(a.alvo) : '';
+  if (a.kind === 'par') return `${by} jogou um par de ${CARDS[a.cards[0]].nome} para roubar a ${al}`;
+  if (a.kind === 'trio') return `${by} jogou um trio e pede ${CARDS[a.pedido].nome} a ${al}`;
+  return `${by} jogou ${CARDS[a.cards[0]].nome}` + (al ? ` a ${al}` : '');
+}
+function renderNao() {
+  const p = st.state.pending;
+  const key = p.deadline + '|' + p.nopes + '|' + (p.passes || []).length;
+  const alive = meAlive(), isLast = p.last === me, passed = (p.passes || []).includes(me);
+  const hasNao = (st.hand || []).includes('nao');
+  if (modalKind !== 'nao' || naoKey !== key) {
+    naoKey = key;
+    const cancel = p.nopes % 2 === 1;
+    openModal('nao', `<h2>🚫 Ladrar Não?</h2>
+      <div>${cardHTML(p.action.cards[0], 'big')}</div>
+      <p style="margin:0">${esc(actionText(p.action))}</p>
+      ${p.nopes ? `<p style="margin:0;font-weight:700;color:${cancel ? 'var(--danger)' : 'var(--good)'}">${p.nopes} ${p.nopes === 1 ? 'Não' : 'Nãos'}: a jogada vai ser ${cancel ? 'cancelada' : 'feita'}</p>` : ''}
+      <div class="nao-count" id="nao-s">6</div><div class="nao-bar"><div id="nao-b" style="width:100%"></div></div>
+      ${alive && !isLast ? `<button id="m-ladrar" ${hasNao ? '' : 'disabled'}>🚫 Ladrar Não!${hasNao ? '' : ' (não tens)'}</button>
+        <button class="ghost" id="m-passar" ${passed ? 'disabled' : ''}>${passed ? 'Deixaste passar' : 'Deixar passar'}</button>`
+        : `<p class="muted" style="margin:0;text-align:center">${alive ? 'À espera dos outros…' : 'Estás a ver.'}</p>`}`);
+    $('modal-body').querySelector('div').style.cssText = 'display:flex;justify-content:center';
+    const lb = $('m-ladrar'), pb = $('m-passar');
+    if (lb) lb.onclick = async () => { lb.disabled = true; try { await rpc('ed_ladrar', { p_code: room }); } catch (e) { toast(errMsg(e)); } refresh(); };
+    if (pb) pb.onclick = async () => { pb.disabled = true; try { await rpc('ed_passar', { p_code: room }); } catch {} refresh(); };
+    // quem não tem Não deixa passar sozinho, com um atraso aleatório para não dar pistas
+    const apk = p.deadline + '|' + p.nopes;
+    if (alive && !isLast && !passed && !hasNao && autoPassKey !== apk) {
+      autoPassKey = apk;
+      setTimeout(async () => { if (st?.state?.pending?.deadline === p.deadline) { try { await rpc('ed_passar', { p_code: room }); } catch {} refresh(); } }, 1200 + Math.random() * 1800);
+    }
+  }
+  tickNao();
+}
+function tickNao() {
+  const p = st?.state?.pending;
+  if (!p || p.type !== 'nao' || modalKind !== 'nao') return;
+  const left = naoLeft();
+  const el = $('nao-s'), bar = $('nao-b');
+  if (el) el.textContent = Math.max(0, Math.ceil(left / 1000));
+  if (bar) bar.style.width = Math.max(0, Math.min(100, left / 60)) + '%';
+  if (left <= 0 && resolveKey !== p.deadline) {
+    resolveKey = p.deadline;
+    setTimeout(async () => { try { await rpc('ed_resolver', { p_code: room }); } catch {} refresh(); }, Math.random() * 400);
+  }
+}
+setInterval(tickNao, 250);
+setInterval(() => { const p = st?.state?.pending; if (room && p?.type === 'nao' && naoLeft() < -1500) refresh(); }, 1500);
+
+// resultados privados (Farejar, roubo, trio)
+function handleNote() {
+  const n = st.note;
+  const id = n?.id || null;
+  if (noteSeen === undefined) { noteSeen = id; return; }  // não repetir ao abrir a app
+  if (!id || id === noteSeen) return;
+  noteSeen = id;
+  if (n.tipo === 'farejar') setTimeout(() => showPeek(n.cartas || []), 300);
+  else if (n.tipo === 'roubou') toast(n.carta ? 'Roubaste: ' + CARDS[n.carta].nome : pname(n.alvo) + ' não tinha cartas');
+  else if (n.tipo === 'trio') toast(n.carta ? 'Recebeste: ' + CARDS[n.carta].nome + ' 🎉' : pname(n.alvo) + ' não tinha essa carta');
+}
+
 // ---------- modais ----------
 function openModal(kind, html) { modalKind = kind; $('modal-body').innerHTML = html; $('modal').classList.add('on'); }
 function closeModal() { modalKind = null; $('modal').classList.remove('on'); }
-$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give'].includes(modalKind)) closeModal(); };
+$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao'].includes(modalKind)) closeModal(); };
 
 function chooseTarget(title, cb) {
   const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
