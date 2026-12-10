@@ -83,11 +83,19 @@ begin
   if r.phase = 'jogo' then raise exception 'o jogo já está a decorrer'; end if;
   select count(*) into n from public.ed_jogadores where room_code = p_code;
   if n < 2 or n > 8 then raise exception 'são precisos 2 a 8 jogadores'; end if;
-  m := case when n >= 6 then 2 else 0 end;
-  foreach b in array array['ataque','passeio','patinha','abanar'] loop d := d || public.ed_rep(b, 4 + m); end loop;
-  d := d || public.ed_rep('farejar', 5 + m);
-  foreach b in array array['r1','r2','r3','r4','r5'] loop d := d || public.ed_rep(b, 4 + m); end loop;
-  total := case when n <= 3 then n + 2 when n <= 5 then 6 else n + 2 end;
+  if n = 2 then
+    -- baralho reduzido para 2 jogadores (partidas mais curtas)
+    foreach b in array array['ataque','passeio','patinha','farejar'] loop d := d || public.ed_rep(b, 3); end loop;
+    d := d || public.ed_rep('abanar', 2);
+    foreach b in array array['r1','r2','r3','r4','r5'] loop d := d || public.ed_rep(b, 3); end loop;
+    total := 3;
+  else
+    m := case when n >= 6 then 2 else 0 end;
+    foreach b in array array['ataque','passeio','patinha','abanar'] loop d := d || public.ed_rep(b, 4 + m); end loop;
+    d := d || public.ed_rep('farejar', 5 + m);
+    foreach b in array array['r1','r2','r3','r4','r5'] loop d := d || public.ed_rep(b, 4 + m); end loop;
+    total := case when n <= 3 then n + 2 when n <= 5 then 6 else n + 2 end;
+  end if;
   d := public.ed_shuffle(d || public.ed_rep('osso', total - n));
   select jsonb_agg(to_jsonb(uid::text) order by random()) into ord from public.ed_jogadores where room_code = p_code;
   for i in 0..n - 1 loop
