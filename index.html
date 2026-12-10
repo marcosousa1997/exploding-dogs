@@ -243,8 +243,8 @@
   .boom .bum { position: relative; margin-top: 8px; font: 800 104px/0.9 var(--tit); color: var(--papel); text-shadow: -4px -4px 0 var(--tinta), -4px -3px 0 var(--tinta), -4px 0px 0 var(--tinta), -4px 3px 0 var(--tinta), -4px 4px 0 var(--tinta), -3px -4px 0 var(--tinta), -3px -3px 0 var(--tinta), -3px 0px 0 var(--tinta), -3px 3px 0 var(--tinta), -3px 4px 0 var(--tinta), 0px -4px 0 var(--tinta), 0px -3px 0 var(--tinta), 0px 3px 0 var(--tinta), 0px 4px 0 var(--tinta), 3px -4px 0 var(--tinta), 3px -3px 0 var(--tinta), 3px 0px 0 var(--tinta), 3px 3px 0 var(--tinta), 3px 4px 0 var(--tinta), 4px -4px 0 var(--tinta), 4px -3px 0 var(--tinta), 4px 0px 0 var(--tinta), 4px 3px 0 var(--tinta), 4px 4px 0 var(--tinta), 0 10px 0 var(--tinta), 3px 10px 0 var(--tinta), -3px 10px 0 var(--tinta); transform: rotate(-5deg); animation: bum .5s cubic-bezier(.2,1.4,.4,1) both .1s; }
   @keyframes bum { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.15) rotate(-3deg); opacity: 1; } to { transform: scale(1) rotate(-5deg); } }
   .boom .cartao { position: relative; margin-top: 26px; background: var(--papel); border: 3px solid var(--tinta); border-radius: 22px; box-shadow: 0 6px 0 var(--tinta); padding: 16px 20px; max-width: 320px; animation: entra .4s cubic-bezier(.2,1.4,.4,1) both .35s; }
-  .boom .cartao b { display: block; font: 800 24px var(--tit); }
-  .boom .cartao span { font-size: 14px; color: #4A4258; }
+  .boom .cartao b { display: block; font: 800 22px/1.1 var(--tit); text-align: left; }
+  .boom .cartao span { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px dashed #E4DCCD; font-size: 14px; line-height: 1.4; color: #4A4258; }
   .boom .toque { position: relative; margin-top: 18px; font-size: 13px; font-weight: 700; opacity: .7; }
   .bit { position: absolute; border: 2px solid var(--tinta); animation: voa 1.2s ease-out both; }
   @keyframes voa { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
@@ -294,7 +294,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 49</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 50</div>
   </div>
 </section>
 
