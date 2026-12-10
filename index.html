@@ -97,7 +97,7 @@
   .log { font-size: 13px; line-height: 1.5; color: var(--suave); text-align: center; min-height: 40px; }
   .log b { color: var(--papel); font-weight: 600; }
   .mao-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-  .mao { position: relative; height: 196px; }
+  .mao { position: relative; height: 196px; isolation: isolate; }
   .mao .slot { position: absolute; top: 34px; padding: 0; border: 0; background: transparent; transition: transform .2s cubic-bezier(.2,1.3,.4,1); }
   .mao .slot.nova .gcard { animation: chega .45s cubic-bezier(.2,1.3,.4,1); }
   @keyframes chega { from { transform: translateY(-260px) rotate(-30deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -495,7 +495,7 @@ function renderOptions(host, n) {
   const seg = (key, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button ${host ? '' : 'disabled'} class="${String(v) === String(cur) ? 'on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   $('opcoes').innerHTML = `<div style="font: 800 15px var(--tit)">Regras da sala${host ? '' : ' <span class="muted" style="font: 400 12px Inter">· escolhidas pelo anfitrião</span>'}</div>
     <div class="opt"><span style="font-size:14px">Combos especiais<br><span class="muted" style="font-size:12px">pares e trios de qualquer carta, 5 diferentes</span></span>${seg('especiais', [[false, 'Não'], [true, 'Sim']], !!o.especiais)}</div>
-    <div class="opt"><span style="font-size:14px">Tempo por turno</span>${seg('tempo', [[0, '∞'], [60, '60 s'], [30, '30 s']], tempo)}</div>
+    <div class="opt"><span style="font-size:14px">Tempo por turno</span>${seg('tempo', [[0, '∞'], [30, '30 s'], [60, '60 s']], tempo)}</div>
     ${n <= 3 ? `<div class="opt"><span style="font-size:14px">Modo rápido<br><span class="muted" style="font-size:12px">tira um terço do baralho</span></span>${seg('rapido', [[false, 'Não'], [true, 'Sim']], !!o.rapido)}</div>` : ''}`;
   if (!host) return;
   $('opcoes').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
@@ -520,7 +520,13 @@ function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null;
 function myTurn() { return st.phase === 'jogo' && curUid() === me && !st.state.pending; }
 function meAlive() { return st.players.find(p => p.uid === me)?.alive; }
 
-function logLine(l) { return esc(l).replace(/^([^ ]+)/, '<b>$1</b>'); }
+function logLine(l) {
+  let h = esc(l);
+  const nomes = [...new Set((st?.players || []).map(p => esc(p.name)).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!nomes.length) return h;
+  const re = new RegExp('(' + nomes.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+  return h.replace(re, '<b>$1</b>');
+}
 
 function renderGame(prev) {
   if (st.phase === 'jogo') show('s-jogo');
@@ -599,7 +605,7 @@ function renderHand() {
     const up = sel ? -30 : Math.abs(off) * 10;
     seen[c] = (seen[c] || 0) + 1;
     const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
-    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step}px;transform:translateY(${up}px) rotate(${off * 9}deg);z-index:${sel ? 50 : i}">${cardHTML(c, sel ? 'sel' : '')}</button>`;
+    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step}px;transform:translateY(${up}px) rotate(${off * 9}deg);z-index:${i}">${cardHTML(c, sel ? 'sel' : '')}</button>`;
   }).join('');
 }
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
@@ -675,7 +681,7 @@ function chooseCard(alvo, cb) {
 function naoLeft() { const p = st?.state?.pending; return p ? Date.parse(p.deadline) - (Date.now() + clockOffset) : 0; }
 function actionText(a) {
   const by = `<b>${esc(pname(a.by))}</b>`, al = a.alvo ? (a.alvo === me ? 'a ti' : `a <b>${esc(pname(a.alvo))}</b>`) : '';
-  if (a.kind === 'par') return `${by} jogou um par de ${esc(CARDS[a.cards[0]].nome)} para roubar ${al}`;
+  if (a.kind === 'par') return `${by} jogou um par de ${esc(CARDS[a.cards[0]].nome)} para ${a.alvo === me ? 'te roubar' : 'roubar ' + al}`;
   if (a.kind === 'trio') return `${by} jogou um trio e pede <b>${esc(CARDS[a.pedido].nome)}</b> ${al}`;
   if (a.kind === 'cinco') return `${by} jogou 5 cartas diferentes para ir buscar uma à descarte`;
   return `${by} jogou <b>${esc(CARDS[a.cards[0]].nome)}</b>` + (al ? ` ${al}` : '');
@@ -691,7 +697,7 @@ function renderNao() {
     naoKey = key;
     const cancel = p.nopes % 2 === 1;
     const actor = st.players.find(x => x.uid === p.action.by);
-    const veredito = p.nopes ? `<div class="veredito" style="background:${cancel ? 'var(--tomate)' : 'var(--menta)'}">${esc(pname(p.last))} ladrou! A jogada vai ser ${cancel ? 'cancelada' : 'feita'}</div>` : '';
+    const veredito = p.nopes ? `<div class="veredito" style="background:${cancel ? 'var(--tomate)' : 'var(--menta)'}">${p.last === me ? 'Ladraste!' : esc(pname(p.last)) + ' ladrou!'} A jogada vai ser ${cancel ? 'cancelada' : 'feita'}</div>` : '';
     openModal('nao', `<div class="quem">${dog(pcol(actor), 36)}<div>${actionText(p.action)}</div></div>
       <div class="palco"><div class="${novo ? 'principal' : ''}" style="transform:rotate(-5deg)">${cardHTML(p.action.cards[0], 'big')}</div>${p.nopes ? `<div class="carimbo">${cardHTML('nao', 'mini')}</div>` : ''}</div>
       ${veredito}
@@ -761,6 +767,7 @@ $('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', '
 
 function chooseTarget(title, cb) {
   const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
+  if (others.length === 1) return cb(others[0].uid);
   openModal('target', `<h2>${esc(title)}</h2><div style="display:flex;flex-direction:column;gap:8px">${others.map(p => `<button class="alvo" data-u="${p.uid}">${dog(pcol(p), 40)}<span style="flex:1">${esc(p.name)}</span><span class="muted" style="font-weight:600;font-size:13px">${p.cards} cartas</span></button>`).join('')}</div><button class="fantasma" id="m-cancel">Cancelar</button>`);
   $('modal-body').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { closeModal(); cb(b.dataset.u); });
   $('m-cancel').onclick = closeModal;
@@ -848,7 +855,8 @@ function renderEnd() {
   const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
   $('fim-stats').innerHTML = stat(s.st_desarmes || 0, 'Bolas desarmadas') + stat(s.st_naos || 0, 'Nãos ladrados') + stat(st.players.filter(p => p.seat !== null).length, 'Cães na mesa');
   const out = [...(s.out || [])].reverse();
-  $('fim-lista').innerHTML = out.length ? out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 34, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join('') : '<div class="muted" style="padding:10px 0">—</div>';
+  const top = `<div class="rank" style="border-color:var(--mostarda)"><div style="width:22px;font:800 16px var(--tit);color:var(--mostarda)">1</div>${dog(pcol(wp), 34)}<div style="flex:1;font-weight:700">${esc(pname(w))}${w === me ? ' (tu)' : ''}</div><div style="font-size:13px;color:var(--mostarda);font-weight:700">vencedor</div></div>`;
+  $('fim-lista').innerHTML = top + out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 34, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}${u === me ? ' (tu)' : ''}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join('');
   const host = st.host === me;
   $('bt-outra').style.display = host ? '' : 'none';
   $('fim-info').textContent = host ? '' : 'À espera que o anfitrião comece outra partida…';
