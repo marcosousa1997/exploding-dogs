@@ -739,7 +739,14 @@ $('hand').onclick = e => {
   sfx('clique');
   if (!myTurn()) { focusIdx = focusIdx === i ? -1 : i; renderHand(); return; }
   if (selIdx.includes(i)) { selIdx = selIdx.filter(x => x !== i); focusIdx = selIdx.length ? selIdx[selIdx.length - 1] : -1; }
-  else if (selIdx.length < 5) { selIdx.push(i); focusIdx = i; }
+  else {
+    // só se juntam cartas que podem formar uma jogada: iguais (par/trio) ou, com combos especiais, 5 diferentes
+    const nova = [...selIdx, i], cs = nova.map(x => curHand[x]);
+    const iguais = cs.every(x => x === cs[0]) && cs.length <= 3 && (cs.length === 1 || BREEDS.includes(cs[0]) || esp());
+    const diferentes = esp() && new Set(cs).size === cs.length && cs.length <= 5;
+    selIdx = iguais || diferentes ? nova : [i];
+    focusIdx = i;
+  }
   renderHand(); updateButtons();
 };
 function cardInfo(c) { const d = CARDS[c]; if (d) toast(d.nome + ': ' + d.txt, 2400); }
