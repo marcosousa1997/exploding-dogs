@@ -104,3 +104,6 @@ begin
     'game', coalesce((r.state->>'game')::int, 0) + 1,
     'log', jsonb_build_array('O jogo começou! Boa sorte.')), d, hs, '[]'::jsonb);
 end $$;
+
+revoke execute on function public.ed_criar(text, int), public.ed_entrar(text, text, int), public.ed_sair(text), public.ed_estado(text), public.ed_comecar(text) from public, anon;
+grant execute on function public.ed_criar(text, int), public.ed_entrar(text, text, int), public.ed_sair(text), public.ed_estado(text), public.ed_comecar(text) to authenticated;
