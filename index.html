@@ -294,7 +294,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 45</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 46</div>
   </div>
 </section>
 
@@ -1335,6 +1335,14 @@ function renderEnd() {
 
 // ---------- arranque ----------
 renderColors();
+// se uma imagem falhar (rede fraca), tenta outra vez; à segunda falha usa o desenho base da carta
+document.addEventListener('error', e => {
+  const t = e.target; if (!t || t.tagName !== 'IMG') return;
+  const n = +(t.dataset.r || 0); t.dataset.r = n + 1;
+  const base = t.getAttribute('src').split('?')[0];
+  if (n === 0) setTimeout(() => { t.src = base + '?r=' + Date.now(); }, 500);
+  else if (n === 1) { const m = base.match(/img\/(bomba|osso)\d\.webp$/); if (m) t.src = 'img/' + m[1] + '.webp'; }
+}, true);
 // os campos ficam só de leitura até a pessoa lhes tocar: assim o teclado nunca abre sozinho
 ['in-nome', 'in-codigo'].forEach(id => {
   const el = $(id);

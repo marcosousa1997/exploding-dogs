@@ -1,5 +1,5 @@
 // Service worker simples: rede primeiro, cache como reserva
-const CACHE = 'ed-v45';
+const CACHE = 'ed-v46';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './img/logo2.webp', './img/c0.webp', './img/c1.webp', './img/c2.webp', './img/c3.webp', './img/c4.webp', './img/c5.webp', './img/d0.webp', './img/d1.webp', './img/d2.webp', './img/d3.webp', './img/d4.webp', './img/d5.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (!fresco && /\.(webp|png)$/.test(u.pathname)) {
     e.respondWith(caches.match(e.request).then(hit => {
       const net = fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; });
-      return hit || net;
+      return hit || net.catch(() => fetch(e.request, { cache: 'reload' }));
     }));
     return;
   }
