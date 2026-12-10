@@ -255,7 +255,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 31</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 32</div>
   </div>
 </section>
 
@@ -710,7 +710,6 @@ function renderHand() {
     const sd = gseed() + ':m' + me + ':' + c + seen[c];
     return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step + (f >= 0 && i > f ? gap : 0)}px;transform:translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg);z-index:${i === focusIdx ? 60 : i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
   }).join(''));
-  $('dicamao').textContent = focusIdx >= 0 && !verOpen ? 'Toca outra vez para ampliar · toca fora para largar' : '';
   renderVer();
 }
 let zoomKey = null, zoomDescarte = false;
@@ -787,6 +786,8 @@ $('hand').onclick = e => {
   sfx('clique');
   // 1.º toque: seleciona (a carta fica toda à vista); 2.º toque: mostra os detalhes; 3.º toque: larga
   if (i === focusIdx && !verOpen) { verOpen = true; renderHand(); return; }
+  // dica só nas primeiras vezes (fica guardado no telemóvel)
+  if (focusIdx !== i) { let n = 0; try { n = +localStorage.getItem('ed_dica_zoom') || 0; } catch {} if (n < 3) { toast('Toca outra vez na carta para a ampliar. Toca fora para largar.', 2600); try { localStorage.setItem('ed_dica_zoom', n + 1); } catch {} } }
   verOpen = false;
   if (!myTurn()) { focusIdx = focusIdx === i ? -1 : i; renderHand(); return; }
   if (selIdx.includes(i) && i !== focusIdx) focusIdx = i;
