@@ -77,6 +77,9 @@
   .seg button.on { background: var(--mostarda); color: var(--tinta); }
   .jog { display: flex; align-items: center; gap: 12px; background: var(--painel); border: 3px solid var(--tinta); border-radius: 16px; padding: 6px 12px; animation: aparece .3s ease-out; }
   .jog .n { flex: 1; font-weight: 700; } .jog .sub { font-weight: 400; font-size: 12px; color: var(--suave); }
+  .add-bot { margin-left: 10px; border: 2px solid var(--tinta); background: var(--lilas); color: var(--tinta); border-radius: 999px; padding: 5px 12px; font: 800 13px var(--tit); }
+  .tira-bot { margin-left: 8px; border: 0; background: transparent; color: #8E84A8; font-size: 18px; padding: 4px 8px; }
+  .seat .botinho { position: absolute; right: -8px; top: -6px; background: var(--lilas); color: var(--tinta); border: 2px solid var(--tinta); border-radius: 8px; padding: 0 4px; font: 800 9px var(--tit); }
   .espera { display: flex; align-items: center; justify-content: center; border: 3px dashed var(--linha); border-radius: 16px; padding: 10px; color: #8E84A8; font-size: 14px; }
 
   /* jogo */
@@ -297,7 +300,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 51</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 52</div>
   </div>
 </section>
 
@@ -602,8 +605,9 @@ function renderLobby() {
   show('s-espera');
   if (!['regras'].includes(modalKind)) closeModal();
   setHTML($('esp-codigo'), st.code.split('').map(ch => `<div class="tile">${esc(ch)}</div>`).join(''));
-  setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
-    + (st.players.length < 8 ? '<div class="espera">À espera de mais cães…</div>' : ''));
+  const souHost = st.host === me;
+  setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.bot ? 'bot' : p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}${p.bot && souHost ? `<button class="tira-bot" data-u="${p.uid}" aria-label="Tirar ${esc(p.name)}">✕</button>` : ''}</div>`).join('')
+    + (st.players.length < 8 ? (souHost ? '<div class="espera">À espera de mais cães… <button class="add-bot" id="bt-add-bot">+ Adicionar bot</button></div>' : '<div class="espera">À espera de mais cães…</div>') : ''));
   $('esp-titulo').textContent = `${st.players.length} de 8`;
   const host = st.host === me, n = st.players.length;
   renderOptions(host, n);
@@ -649,6 +653,107 @@ function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null;
 function myTurn() { return st.phase === 'jogo' && curUid() === me && !st.state.pending; }
 function meAlive() { return st.players.find(p => p.uid === me)?.alive; }
 
+// ---------- bots (o telemóvel do anfitrião decide por eles) ----------
+$('esp-lista').addEventListener('click', async e => {
+  const add = e.target.closest('#bt-add-bot'), tira = e.target.closest('.tira-bot');
+  if (!add && !tira) return;
+  sfx('clique');
+  try {
+    if (add) await rpc('ed_add_bot', { p_code: room });
+    else await rpc('ed_bot', { p_code: room, p_bot: tira.dataset.u, p_fn: 'sair', p_args: {} });
+  } catch (err) { toast(errMsg(err)); }
+  refresh();
+});
+const ehBot = uid => !!st?.players.find(p => p.uid === uid)?.bot;
+const botRpc = (uid, fn, args = {}) => rpc('ed_bot', { p_code: room, p_bot: uid, p_fn: fn, p_args: args });
+const VALOR = { osso: 9, nao: 8, ataque: 7, passeio: 6, farejar: 5, patinha: 4, abanar: 3 };
+const valor = c => VALOR[c] ?? 1;
+const memBot = {};
+let botOcupado = false;
+function proximoVivo(s, uid) {
+  const o = s.order || [], vivos = new Set(st.players.filter(p => p.alive).map(p => p.uid));
+  let i = o.indexOf(uid);
+  for (let k = 0; k < o.length; k++) { i = (i + 1) % o.length; if (vivos.has(o[i])) return o[i]; }
+  return null;
+}
+function alvoBot(uid) {
+  const outros = st.players.filter(p => p.alive && p.uid !== uid && p.seat !== null && p.cards > 0);
+  if (!outros.length) return null;
+  const max = Math.max(...outros.map(p => p.cards));
+  const top = outros.filter(p => p.cards >= max - 1);
+  return top[Math.floor(Math.random() * top.length)].uid;
+}
+async function botTick() {
+  if (botOcupado || !st || st.phase !== 'jogo' || st.host !== me) return;
+  const s = st.state, p = s.pending;
+  let ag = null;
+  if (p?.type === 'nao') {
+    const b = st.players.find(x => x.bot && x.alive && x.uid !== p.last && !(p.passes || []).includes(x.uid));
+    if (b) ag = { uid: b.uid, tipo: 'nao' };
+  } else if (p?.type === 'osso' && ehBot(p.who)) ag = { uid: p.who, tipo: 'osso' };
+  else if (p?.type === 'patinha' && ehBot(p.to)) ag = { uid: p.to, tipo: 'dar' };
+  else if (p?.type === 'roubar' && ehBot(p.who)) ag = { uid: p.who, tipo: 'roubar' };
+  else if (p?.type === 'descarte' && ehBot(p.who)) ag = { uid: p.who, tipo: 'descarte' };
+  else if (!p && ehBot(curUid())) ag = { uid: curUid(), tipo: 'vez' };
+  if (!ag) return;
+  botOcupado = true;
+  try {
+    await esperar(ag.tipo === 'nao' ? 600 + Math.random() * 1600 : 1000 + Math.random() * 900);
+    if (!st || st.phase !== 'jogo' || st.host !== me) return;
+    const e = await botRpc(ag.uid, 'estado'), mao = e.hand || [], es = e.state || {}, pe = es.pending;
+    const uid = ag.uid, tem = c => mao.includes(c);
+    if (ag.tipo === 'nao') {
+      if (pe?.type !== 'nao' || pe.last === uid || (pe.passes || []).includes(uid)) return;
+      const a = pe.action || {}, carta = a.cards?.[0];
+      const contraMim = a.alvo === uid || (carta === 'ataque' && proximoVivo(es, a.by) === uid);
+      const anularMeu = a.by === uid && pe.nopes % 2 === 1;
+      const quer = tem('nao') && ((contraMim && pe.nopes % 2 === 0 && Math.random() < .75) || (anularMeu && Math.random() < .6));
+      await botRpc(uid, quer ? 'ladrar' : 'passar');
+    } else if (ag.tipo === 'osso') {
+      if (pe?.type !== 'osso' || pe.who !== uid) return;
+      const d = es.deck_count ?? 0;
+      await botRpc(uid, 'desarmar', { pos: Math.random() < .6 ? Math.min(Math.floor(Math.random() * 2), d) : Math.floor(Math.random() * (d + 1)) });
+    } else if (ag.tipo === 'dar') {
+      if (pe?.type !== 'patinha' || pe.to !== uid || !mao.length) return;
+      const cnt = {}; mao.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+      const pior = [...mao].sort((x, y) => (valor(x) - valor(y)) || ((cnt[x] || 0) - (cnt[y] || 0)))[0];
+      await botRpc(uid, 'dar', { carta: pior });
+    } else if (ag.tipo === 'roubar') {
+      if (pe?.type !== 'roubar' || pe.who !== uid) return;
+      await botRpc(uid, 'roubar', { pos: Math.floor(Math.random() * Math.max(1, pe.n || 1)) });
+    } else if (ag.tipo === 'descarte') {
+      if (pe?.type !== 'descarte' || pe.who !== uid) return;
+      const opc = (e.discard || []).slice(0, pe.base).filter(c => c !== 'bomba');
+      const melhor = opc.sort((x, y) => valor(y) - valor(x))[0];
+      if (melhor) await botRpc(uid, 'escolher', { carta: melhor });
+    } else {
+      if (pe || es.order?.[es.turn] !== uid) return;
+      const m = memBot[uid] || (memBot[uid] = {});
+      const d = es.deck_count ?? 0;
+      if (e.note?.tipo === 'farejar' && e.note.id !== m.nota) { m.nota = e.note.id; m.topo = [...(e.note.cartas || [])]; m.deck = d; }
+      if (m.deck !== d) m.topo = null;
+      if (m.contaDeck !== d) { m.contaDeck = d; m.jogadas = 0; }
+      const vivos = st.players.filter(x => x.alive).length, risco = d ? (vivos - 1) / d : 1;
+      const bombaTopo = m.topo?.[0] === 'bomba';
+      let jogar = null, alvo = null;
+      if (m.jogadas < 3) {
+        if (bombaTopo || (risco > .3 && !tem('osso'))) jogar = tem('ataque') ? ['ataque'] : tem('passeio') ? ['passeio'] : (bombaTopo && tem('abanar')) ? ['abanar'] : null;
+        if (!jogar && tem('farejar') && !m.topo && risco > .12 && Math.random() < .6) jogar = ['farejar'];
+        if (!jogar) {
+          const cnt = {}; mao.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+          const par = Object.keys(cnt).find(c => cnt[c] >= 2 && (BREEDS.includes(c) || (esp() && c !== 'osso' && c !== 'nao')));
+          if (par && Math.random() < .55) { alvo = alvoBot(uid); if (alvo) jogar = [par, par]; }
+        }
+        if (!jogar && tem('patinha') && Math.random() < .3) { alvo = alvoBot(uid); if (alvo) jogar = ['patinha']; }
+        if (!jogar && risco > .2 && tem('ataque') && Math.random() < .5) jogar = ['ataque'];
+      }
+      if (jogar) { m.jogadas++; await botRpc(uid, 'jogar', alvo ? { cards: jogar, alvo } : { cards: jogar }); }
+      else { m.topo = m.topo ? m.topo.slice(1) : null; await botRpc(uid, 'tirar'); m.deck = (es.deck_count ?? 1) - 1; }
+    }
+  } catch (err) { console.warn('bot', err); }
+  finally { botOcupado = false; refresh(); }
+}
+setInterval(botTick, 800);
 // ---------- reações ----------
 const REACOES = [['Au au!', 'au'], ['Grrr…', 'grr'], ['Ahah!', 'ahah'], ['Socorro!', 'socorro']];
 let ultimaReac = 0;
@@ -724,7 +829,7 @@ function renderGame(prev) {
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div>${p.uid === cur && st.phase === 'jogo' && s.turns > 1 ? `<div class="xn">×${s.turns}</div>` : ''}</div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
+  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div>${p.uid === cur && st.phase === 'jogo' && s.turns > 1 ? `<div class="xn">×${s.turns}</div>` : ''}${p.bot ? '<div class="botinho">BOT</div>' : ''}</div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
