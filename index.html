@@ -268,7 +268,7 @@
   <div class="deco" style="top: -10px; right: -34px; transform: rotate(16deg)" id="deco1"></div>
   <div class="deco" style="top: 14px; right: 74px; transform: rotate(-10deg)" id="deco2"></div>
   <div class="logo">
-    <div class="medalha"><img src="img/logo.webp" alt=""></div>
+    <div class="medalha"><img src="img/logo2.webp" alt=""></div>
     <h1 class="marca">EXPLODING<br>PUPPIES</h1>
     <p class="muted" style="margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: var(--suave2)">Não tires a Bola Explosiva.<br>O último cão de pé ganha.</p>
   </div>
@@ -286,7 +286,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 39</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 40</div>
   </div>
 </section>
 
@@ -417,7 +417,7 @@ function cardHTML(c, extra = '', seed, mais = '') {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
   return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
-const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
+const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo2.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
 new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
