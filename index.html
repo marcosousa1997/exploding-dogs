@@ -294,7 +294,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 46</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 47</div>
   </div>
 </section>
 
@@ -598,7 +598,7 @@ const CROWN = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true
 function renderLobby() {
   show('s-espera');
   if (!['regras'].includes(modalKind)) closeModal();
-  $('esp-codigo').innerHTML = st.code.split('').map(ch => `<div class="tile">${esc(ch)}</div>`).join('');
+  setHTML($('esp-codigo'), st.code.split('').map(ch => `<div class="tile">${esc(ch)}</div>`).join(''));
   setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
     + (st.players.length < 8 ? '<div class="espera">À espera de mais cães…</div>' : ''));
   $('esp-titulo').textContent = `${st.players.length} de 8`;
@@ -612,10 +612,10 @@ function renderOptions(host, n) {
   const o = st.settings || {};
   const tempo = Number(o.tempo || 0);
   const seg = (key, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button ${host ? '' : 'disabled'} class="${String(v) === String(cur) ? 'on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  $('opcoes').innerHTML = `<div style="font: 800 15px var(--tit)">Regras da sala${host ? '' : ' <span class="muted" style="font: 400 12px Inter">· escolhidas pelo anfitrião</span>'}</div>
+  setHTML($('opcoes'), `<div style="font: 800 15px var(--tit)">Regras da sala${host ? '' : ' <span class="muted" style="font: 400 12px Inter">· escolhidas pelo anfitrião</span>'}</div>
     <div class="opt"><span style="font-size:14px">Combos especiais<br><span class="muted" style="font-size:12px">pares e trios de qualquer carta, 5 diferentes</span></span>${seg('especiais', [[false, 'Não'], [true, 'Sim']], !!o.especiais)}</div>
     <div class="opt"><span style="font-size:14px">Tempo por turno</span>${seg('tempo', [[0, '∞'], [30, '30 s'], [60, '60 s']], tempo)}</div>
-    ${n <= 3 ? `<div class="opt"><span style="font-size:14px">Modo rápido<br><span class="muted" style="font-size:12px">tira um terço do baralho</span></span>${seg('rapido', [[false, 'Não'], [true, 'Sim']], !!o.rapido)}</div>` : ''}`;
+    ${n <= 3 ? `<div class="opt"><span style="font-size:14px">Modo rápido<br><span class="muted" style="font-size:12px">tira um terço do baralho</span></span>${seg('rapido', [[false, 'Não'], [true, 'Sim']], !!o.rapido)}</div>` : ''}`);
   if (!host) return;
   $('opcoes').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
     const v = b.dataset.v, next = { especiais: !!o.especiais, tempo, rapido: !!o.rapido };
@@ -1309,14 +1309,14 @@ function renderEnd() {
   if (!st || st.phase !== 'fim') return;
   show('s-fim'); if (modalKind !== 'regras') closeModal();
   const s = st.state, w = s.winner, wp = st.players.find(p => p.uid === w);
-  $('fim-av').innerHTML = dog(pcol(wp), 140);
+  setHTML($('fim-av'), dog(pcol(wp), 140));
   $('fim-titulo').textContent = w === me ? 'Ganhaste!' : `${pname(w)} ganhou!`;
   $('fim-sub').textContent = w === me ? 'O último cão de pé. Auuuuu!' : 'O último cão de pé. Para a próxima é que é.';
   const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
-  $('fim-stats').innerHTML = stat(s.st_desarmes || 0, 'Bolas desarmadas') + stat(s.st_naos || 0, 'Nãos ladrados') + stat(st.players.filter(p => p.seat !== null).length, 'Cães na mesa');
+  setHTML($('fim-stats'), stat(s.st_desarmes || 0, 'Bolas desarmadas') + stat(s.st_naos || 0, 'Nãos ladrados') + stat(st.players.filter(p => p.seat !== null).length, 'Cães na mesa'));
   const out = [...(s.out || [])].reverse();
   const top = `<div class="rank" style="border-color:var(--mostarda)"><div style="width:22px;font:800 16px var(--tit);color:var(--mostarda)">1</div>${dog(pcol(wp), 46)}<div style="flex:1;font-weight:700">${esc(pname(w))}${w === me ? ' (tu)' : ''}</div><div style="font-size:13px;color:var(--mostarda);font-weight:700">vencedor</div></div>`;
-  $('fim-lista').innerHTML = top + out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 46, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}${u === me ? ' (tu)' : ''}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join('');
+  setHTML($('fim-lista'), top + out.map((u, i) => { const p = st.players.find(x => x.uid === u); return `<div class="rank"><div style="width:22px;font:800 16px var(--tit);color:#8E84A8">${i + 2}</div>${dog(pcol(p), 46, true)}<div style="flex:1;font-weight:700">${esc(pname(u))}${u === me ? ' (tu)' : ''}</div><div class="muted" style="font-size:13px">${out.length - i}.º a explodir</div></div>`; }).join(''));
   const host = st.host === me;
   $('bt-outra').style.display = host ? '' : 'none';
   $('fim-info').textContent = host ? '' : 'À espera que o anfitrião comece outra partida…';
