@@ -76,7 +76,7 @@
   .topo { display: flex; justify-content: space-between; align-items: center; }
   .chip { background: var(--painel); border: 2px solid var(--linha); border-radius: 999px; padding: 6px 12px; font: 800 14px var(--tit); letter-spacing: 3px; }
   .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--painel); border: 2px solid var(--linha); display: grid; place-items: center; font: 800 18px var(--tit); color: var(--papel); }
-  .seats { display: flex; justify-content: space-around; gap: 4px; overflow-x: auto; padding: 4px 2px 2px; }
+  .seats { flex: none; display: flex; justify-content: space-around; gap: 4px; overflow-x: auto; padding: 4px 2px 2px; }
   .seat { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; transition: opacity .3s; }
   .seat .av { position: relative; border-radius: 50%; border: 3px solid var(--tinta); background: var(--painel); padding: 2px; transition: box-shadow .3s, border-color .3s; }
   .seat.turn .av { border-color: var(--mostarda); box-shadow: 0 0 0 4px rgba(255,194,61,.28); animation: pulsar 1.4s ease-in-out infinite; }
