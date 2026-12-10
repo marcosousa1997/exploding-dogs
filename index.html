@@ -134,6 +134,15 @@
   .gcard.big { width: 140px; height: 196px; border-radius: 16px; padding: 6px; }
   .gcard.big .nm { font-size: 16px; } .gcard.big .tg { font-size: 10px; } .gcard.big .no { font-size: 14px; }
   .gcard.mini { width: 74px; height: 104px; border-radius: 10px; padding: 3px; } .gcard.mini .nm { font-size: 9px; } .gcard.mini .tg { font-size: 6px; }
+  .zoomc { position: fixed; inset: 0; z-index: 19; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; background: rgba(14,10,24,.86); }
+  .zoomc.on { display: flex; animation: fundo .2s ease-out; }
+  .zoomc .gcard { width: min(250px, 68vw); height: auto; min-height: min(380px, 62vh); border-radius: 20px; padding: 8px; box-shadow: 0 8px 0 var(--tinta); cursor: pointer; transition: transform .42s cubic-bezier(.2,1.25,.4,1); transform-origin: center; }
+  .zoomc .gcard .pn { border-radius: 13px; } .zoomc .gcard .tg { font-size: 12px; padding: 9px 12px 0; }
+  .zoomc .gcard .ar { flex: none; height: min(185px, 28vh); padding: 4px 10px; } .zoomc .gcard .no { font-size: 17px; left: 10px; }
+  .zoomc .gcard .nm { font-size: 22px; padding: 2px 10px 8px; }
+  .zoomc .ds { font: 400 14.5px/1.42 Inter, sans-serif; color: #4A4258; text-align: center; padding: 8px 14px 6px; border-top: 2px dashed #E4DCCD; margin: 0 10px; }
+  .zoomc .dc { font: 700 12.5px/1.35 Inter, sans-serif; color: #B07A00; text-align: center; padding: 0 14px 12px; }
+  .zoomc .fecha { font-size: 12px; color: #A79FBF; font-weight: 700; }
   .revela { position: fixed; inset: 0; z-index: 35; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(14,10,24,.9); }
   .revela.on { display: flex; animation: fundo .2s ease-out; }
   .revela h3 { margin: 0; font: 800 28px/1.1 var(--tit); color: var(--papel); }
@@ -245,7 +254,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 27</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 28</div>
   </div>
 </section>
 
@@ -315,6 +324,7 @@
 <div class="modal-bg" id="modal"><div class="modal" id="modal-body"></div></div>
 <div class="boom" id="boom"></div>
 <div class="revela" id="revela"></div>
+<div class="zoomc" id="zoom"></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -368,9 +378,9 @@ const VARS = { bomba: ['bomba', 'bomba2', 'bomba3', 'bomba4', 'bomba5'], osso: [
 function hashStr(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[hashStr(seed) % L.length] : c; }
 const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
-function cardHTML(c, extra = '', seed) {
+function cardHTML(c, extra = '', seed, mais = '') {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
-  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
+  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>DOGS</div></div></div>';
 new Image().src = 'img/explodido.webp';
@@ -700,9 +710,11 @@ function renderHand() {
   }).join(''));
   renderVer();
 }
+let zoomKey = null;
 function renderVer() {
-  const v = $('ver'), c = curHand[focusIdx];
-  if (!c || !verOpen || st?.phase !== 'jogo') { v.classList.remove('on'); return; }
+  const z = $('zoom'), c = curHand[focusIdx];
+  $('ver').classList.remove('on');
+  if (!c || !verOpen || st?.phase !== 'jogo') { z.classList.remove('on'); zoomKey = null; return; }
   const d = CARDS[c];
   let dica = '';
   if (!myTurn()) dica = c === 'nao' ? 'Joga-se quando alguém joga uma carta.' : 'Só podes jogar na tua vez.';
@@ -710,10 +722,22 @@ function renderVer() {
   else if (c === 'osso') dica = 'Fica na mão: é usado sozinho quando precisares.';
   else if (c === 'nao') dica = 'Guarda-o para quando alguém jogar uma carta.';
   const k = curHand.slice(0, focusIdx + 1).filter(x => x === c).length;
-  setHTML(v, `${cardHTML(c, '', gseed() + ':m' + me + ':' + c + k)}<div class="txt"><b>${esc(d.nome)}</b><p>${esc(d.txt)}</p>${dica ? `<small>${esc(dica)}</small>` : ''}</div><button class="x" aria-label="Fechar">✕</button>`);
-  v.classList.add('on');
-  v.querySelector('.x').onclick = () => { verOpen = false; renderHand(); };
+  const key = c + '|' + focusIdx + '|' + dica;
+  if (key === zoomKey && z.classList.contains('on')) return;
+  zoomKey = key;
+  z.innerHTML = cardHTML(c, '', gseed() + ':m' + me + ':' + c + k, `<div class="ds">${esc(d.txt)}</div>${dica ? `<div class="dc">${esc(dica)}</div>` : ''}`) + '<div class="fecha">toca para fechar</div>';
+  z.classList.add('on');
+  // a carta cresce a partir do sítio onde está na mão
+  const slot = document.querySelector(`#hand .slot[data-i="${focusIdx}"] .gcard`), card = z.querySelector('.gcard');
+  if (slot && card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const a = slot.getBoundingClientRect(), b = card.getBoundingClientRect();
+    card.style.transition = 'none';
+    card.style.transform = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width})`;
+    void card.offsetWidth;
+    card.style.transition = ''; card.style.transform = '';
+  }
 }
+$('zoom').onclick = () => { verOpen = false; sfx('clique'); renderHand(); };
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
 
 function updateButtons() {
