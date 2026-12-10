@@ -103,7 +103,13 @@
   .relogio.on { display: flex; } .relogio.urg { color: #FF8A7A; }
   .log { font-size: 13px; line-height: 1.5; color: var(--suave); text-align: center; min-height: 40px; }
   .log b { color: var(--papel); font-weight: 600; }
-  .mao-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .mao-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .ver { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: none; gap: 14px; align-items: center; background: var(--painel); border: 3px solid var(--tinta); border-radius: 20px; padding: 12px 14px; box-shadow: 0 6px 0 var(--tinta); z-index: 6; animation: aparece .18s ease-out; }
+  .ver.on { display: flex; }
+  .ver .gcard { width: 112px; height: 157px; cursor: default; } .ver .gcard .nm { font-size: 13px; } .ver .gcard .tg { font-size: 9px; }
+  .ver .txt { flex: 1; min-width: 0; } .ver .txt b { display: block; font: 800 19px/1.1 var(--tit); margin-bottom: 6px; }
+  .ver .txt p { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--suave2); } .ver .txt small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--mostarda); font-weight: 700; }
+  .ver .x { position: absolute; right: 6px; top: 4px; border: 0; background: transparent; color: var(--suave); font-size: 20px; padding: 4px 8px; }
   .mao { position: relative; height: 196px; isolation: isolate; }
   .mao .slot { position: absolute; top: 34px; padding: 0; border: 0; background: transparent; transition: transform .2s cubic-bezier(.2,1.3,.4,1); }
   .mao .slot.nova .gcard { animation: chega .45s cubic-bezier(.2,1.3,.4,1); }
@@ -264,6 +270,7 @@
   </div>
   <div class="log" id="log"></div>
   <div class="mao-wrap">
+    <div class="ver" id="ver"></div>
     <div class="mao" id="hand"></div>
     <div class="acoes">
       <button class="btn cinza" id="bt-jogar" disabled>Jogar</button>
@@ -301,19 +308,19 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const COLORS = ['#FFC23D', '#7ED6DF', '#FF8FC1', '#9BE36D', '#A08CFF', '#FF8A3D', '#6FB7FF', '#E9E2D4'];
 const CARDS = {
-  bomba:   { nome: 'Bola Explosiva',    cor: '#FF5A36', txt: 'Explodes, a não ser que tenhas um Osso.' },
-  osso:    { nome: 'Osso Desarmador',   cor: '#2EC4B6', txt: 'Salva-te de uma Bola Explosiva.' },
-  ataque:  { nome: 'Ataque da Matilha', cor: '#FF8A3D', txt: 'Acabas a vez sem tirar; o seguinte joga 2 turnos.' },
-  passeio: { nome: 'Passeio',           cor: '#6FB7FF', txt: 'Acabas um turno sem tirar carta.' },
-  patinha: { nome: 'Pedir Patinha',     cor: '#9BE36D', txt: 'Um jogador dá-te uma carta à escolha dele.' },
-  abanar:  { nome: 'Abanar o Canil',    cor: '#FFC23D', txt: 'Baralha o monte.' },
-  farejar: { nome: 'Farejar',           cor: '#FF8FC1', txt: 'Vês as 3 cartas de cima.' },
-  nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela uma jogada, a qualquer momento.' },
-  r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Raça. Junta um par para roubar uma carta.' },
-  r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Raça. Junta um par para roubar uma carta.' },
-  r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Raça. Junta um par para roubar uma carta.' },
-  r4: { nome: 'Bulldog Rabugento', cor: '#D9B98C', txt: 'Raça. Junta um par para roubar uma carta.' },
-  r5: { nome: 'Galgo Apressado',   cor: '#D9B98C', txt: 'Raça. Junta um par para roubar uma carta.' },
+  bomba:   { nome: 'Bola Explosiva',    cor: '#FF5A36', txt: 'Se a tirares do monte, explodes e sais do jogo, a não ser que tenhas um Osso Desarmador.' },
+  osso:    { nome: 'Osso Desarmador',   cor: '#2EC4B6', txt: 'Usa-se sozinho quando tiras uma Bola Explosiva: salvas-te e escondes a Bola onde quiseres no monte.' },
+  ataque:  { nome: 'Ataque da Matilha', cor: '#FF8A3D', txt: 'Acabas a tua vez sem tirar carta. O jogador seguinte tem de jogar 2 turnos seguidos.' },
+  passeio: { nome: 'Passeio',           cor: '#6FB7FF', txt: 'Acabas um turno sem tirar carta. Se estiveres a sofrer um Ataque, só acaba um dos turnos.' },
+  patinha: { nome: 'Pedir Patinha',     cor: '#9BE36D', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
+  abanar:  { nome: 'Abanar o Canil',    cor: '#FFC23D', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
+  farejar: { nome: 'Farejar',           cor: '#FF8FC1', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
+  nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela a jogada de outro jogador nos 6 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
+  r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r4: { nome: 'Bulldog Rabugento', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r5: { nome: 'Galgo Apressado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
 };
 const TAGS = { bomba: 'PERIGO', osso: 'DEFESA', nao: 'REAÇÃO', r1: 'RAÇA', r2: 'RAÇA', r3: 'RAÇA', r4: 'RAÇA', r5: 'RAÇA' };
 const BREEDS = ['r1', 'r2', 'r3', 'r4', 'r5'];
@@ -322,7 +329,7 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-let me = null, room = null, st = null, selIdx = [], handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
+let me = null, room = null, st = null, selIdx = [], focusIdx = -1, handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
 let clockOffset = 0, noteSeen = undefined, naoKey = null, autoPassKey = null, resolveKey = null, lastDiscard = null, prevHandCount = {}, endShown = null, wasMyTurn = false;
 let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
@@ -620,6 +627,7 @@ function renderGame(prev) {
 
 function renderHand() {
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  if (hand.join() !== handKey) focusIdx = -1;
   if (hand.join() !== handKey || !myTurn()) selIdx = [];
   const changed = hand.join() !== handKey;
   handKey = hand.join(); curHand = hand;
@@ -635,12 +643,27 @@ function renderHand() {
   box.innerHTML = `<div class="n">A tua mão · ${n}</div>` + hand.map((c, i) => {
     const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
     const sel = selIdx.includes(i);
-    const up = sel ? -30 : Math.abs(off) * 10;
+    const up = sel ? -30 : i === focusIdx ? -18 : Math.abs(off) * 10;
     seen[c] = (seen[c] || 0) + 1;
     const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
     const sd = gseed() + ':m' + me + ':' + c + seen[c];
     return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step}px;transform:translateY(${up}px) rotate(${off * 9}deg);z-index:${i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
   }).join('');
+  renderVer();
+}
+function renderVer() {
+  const v = $('ver'), c = curHand[focusIdx];
+  if (!c || st?.phase !== 'jogo') { v.classList.remove('on'); return; }
+  const d = CARDS[c];
+  let dica = '';
+  if (!myTurn()) dica = c === 'nao' ? 'Joga-se quando alguém joga uma carta.' : 'Só podes jogar na tua vez.';
+  else if (BREEDS.includes(c) && !curHand.filter(x => x === c)[1]) dica = esp() ? 'Com combos especiais, também fazes par com 2 cartas iguais de qualquer tipo.' : 'Ainda não tens par desta raça.';
+  else if (c === 'osso') dica = 'Fica na mão: é usado sozinho quando precisares.';
+  else if (c === 'nao') dica = 'Guarda-o para quando alguém jogar uma carta.';
+  const k = curHand.slice(0, focusIdx + 1).filter(x => x === c).length;
+  v.innerHTML = `${cardHTML(c, '', gseed() + ':m' + me + ':' + c + k)}<div class="txt"><b>${esc(d.nome)}</b><p>${esc(d.txt)}</p>${dica ? `<small>${esc(dica)}</small>` : ''}</div><button class="x" aria-label="Fechar">✕</button>`;
+  v.classList.add('on');
+  v.querySelector('.x').onclick = () => { focusIdx = -1; renderHand(); };
 }
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
 
@@ -666,13 +689,12 @@ function validPlay() {
 $('hand').onclick = e => {
   const el = e.target.closest('.slot'); if (!el) return;
   const c = el.dataset.c;
-  if (!myTurn()) { cardInfo(c); return; }
   const i = Number(el.dataset.i);
-  if (selIdx.includes(i)) selIdx = selIdx.filter(x => x !== i);
-  else if (selIdx.length < 5) selIdx.push(i);
   sfx('clique');
+  if (!myTurn()) { focusIdx = focusIdx === i ? -1 : i; renderHand(); return; }
+  if (selIdx.includes(i)) { selIdx = selIdx.filter(x => x !== i); focusIdx = selIdx.length ? selIdx[selIdx.length - 1] : -1; }
+  else if (selIdx.length < 5) { selIdx.push(i); focusIdx = i; }
   renderHand(); updateButtons();
-  if (selIdx.length === 1 && selIdx[0] === i) cardInfo(c);
 };
 function cardInfo(c) { const d = CARDS[c]; if (d) toast(d.nome + ': ' + d.txt, 2400); }
 
