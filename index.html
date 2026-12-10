@@ -294,7 +294,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 47</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 48</div>
   </div>
 </section>
 
@@ -785,7 +785,7 @@ function renderGame(prev) {
 
   if (st.phase !== 'jogo') return;
   if (s.pending?.type === 'nao') renderNao();
-  else if (s.pending?.type === 'osso' && s.pending.who === me) setTimeout(openDefuse, $('boom').classList.contains('on') ? 1600 : 0);
+  else if (s.pending?.type === 'osso' && s.pending.who === me) { if (!$('boom').classList.contains('on')) openDefuse(); }
   else if (s.pending?.type === 'patinha' && s.pending.to === me) openGive();
   else if (s.pending?.type === 'descarte' && s.pending.who === me) openDiscard();
   else if (s.pending?.type === 'roubar' && s.pending.who === me) openSteal();
@@ -1291,18 +1291,23 @@ function showBoom(bm) {
   b.className = 'boom' + (salvo ? ' salvo' : '');
   b.innerHTML = `<svg class="raio" viewBox="0 0 400 400" aria-hidden="true"><polygon points="${starPts(200, 200, 200, 120, 14)}" fill="${salvo ? '#9BE36D' : '#FFC23D'}" stroke="#1B1524" stroke-width="6" stroke-linejoin="round"/><polygon points="${starPts(200, 200, 130, 82, 12)}" fill="#FFF6E8" stroke="#1B1524" stroke-width="5" stroke-linejoin="round"/></svg>
     ${bits}
-    <div class="bola${salvo ? '' : ' expl'}"><img src="img/${salvo ? arte('osso', gseed() + ':u' + (st?.state?.st_desarmes ?? 0)) : 'explodido'}.webp" alt=""></div>
+    <div class="bola expl"><img src="img/${salvo ? arte('osso', gseed() + ':u' + (st?.state?.st_desarmes ?? 0)) : 'explodido'}.webp" alt=""></div>
     <div class="bum">${salvo ? 'UFA!' : 'BUM!'}</div>
-    <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 60, !salvo)}<b>${salvo ? `${esc(quem)} ${bm.who === me ? 'desarmaste' : 'desarmou'} a Bola!` : `${esc(quem)} ${bm.who === me ? 'explodiste' : 'explodiu'}!`}</b></div>
+    <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 60, !salvo)}<b>${bm.who === me ? (salvo ? 'Desarmaste a Bola!' : 'Explodiste!') : (salvo ? `${esc(quem)} desarmou a Bola!` : `${esc(quem)} explodiu!`)}</b></div>
       <span>${salvo ? 'Um Osso Desarmador salvou o dia. A Bola volta para o monte, escondida.' : `Sem Osso, não há salvação. ${st.phase === 'fim' ? 'Acabou a partida.' : `Restam ${vivos} cães na mesa.`}`}</span></div>
     <div class="toque">toca para continuar</div>`;
   b.classList.add('on');
   sfx(salvo ? 'ufa' : 'boom');
   if (!salvo) { document.body.classList.remove('abana'); void document.body.offsetWidth; document.body.classList.add('abana'); }
   if (navigator.vibrate) navigator.vibrate(salvo ? [40, 30, 40] : [80, 40, 220]);
-  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), salvo ? 1700 : 2400);
+  clearTimeout(b._t); b._t = setTimeout(fechaBoom, salvo ? 3200 : 4000);
 }
-$('boom').onclick = () => $('boom').classList.remove('on');
+function fechaBoom() {
+  const b = $('boom'); clearTimeout(b._t); b.classList.remove('on');
+  // a janela para esconder a Bola só abre depois do UFA
+  if (st?.state?.pending?.type === 'osso' && st.state.pending.who === me) openDefuse();
+}
+$('boom').onclick = fechaBoom;
 
 // ---------- fim ----------
 function renderEnd() {
