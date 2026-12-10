@@ -41,6 +41,9 @@
   .dog { display: block; flex: none; }
   .cao { position: relative; border-radius: 50%; border: 3px solid var(--c); background: #fff; box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; }
   .cao img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cao .lc { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; }
+  .seat.turn .cao .lc, .caes .sel .cao .lc, .louco .cao .lc, .quem .cao .lc, .boom .cao .lc { opacity: 1; }
+  .cao.morto .lc { display: none; }
   .cao.morto img { filter: grayscale(1) brightness(.75) contrast(1.1); }
   .cao.morto::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--tomate); font-family: var(--tit); font-weight: 800; line-height: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 
@@ -265,7 +268,7 @@
 <section class="screen" id="s-fim" style="gap: 16px">
   <div style="margin-top: 24px; display: flex; flex-direction: column; align-items: center">
     <svg class="coroa" viewBox="0 0 80 50" width="96" height="60" aria-hidden="true"><path d="M8 46L4 12l20 16L40 4l16 24 20-16-4 34z" fill="#FFC23D" stroke="#1B1524" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="30" r="5" fill="#FF5A36" stroke="#1B1524" stroke-width="3"/></svg>
-    <div class="vencedor" id="fim-av"></div>
+    <div class="vencedor louco" id="fim-av"></div>
     <h1 id="fim-titulo" style="margin: 18px 0 0; font: 800 36px/1 var(--tit); text-align: center"></h1>
     <p class="muted" id="fim-sub" style="margin: 8px 0 0; text-align: center; color: var(--suave2)"></p>
   </div>
@@ -318,7 +321,7 @@ let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 // ---------- peças visuais ----------
 function dog(col, size = 44, dead = false) {
   const i = Math.max(0, COLORS.indexOf(col)) % 6, b = Math.max(2, Math.round(size * 0.07));
-  return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"></span>`;
+  return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"><img class="lc" src="img/d${i}.webp" alt="" draggable="false" loading="lazy"></span>`;
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
 function avatar(p, size = 40) { return dog(pcol(p), size, p && p.alive === false && st?.phase !== 'lobby'); }
