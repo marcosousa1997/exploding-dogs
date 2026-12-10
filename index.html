@@ -162,6 +162,8 @@
   @keyframes gira { to { transform: rotate(360deg); } }
   .boom .bola { position: relative; width: 220px; height: 220px; border-radius: 50%; background: #fff; border: 5px solid var(--tinta); box-shadow: 0 8px 0 var(--tinta); overflow: hidden; display: grid; place-items: center; animation: treme .1s linear 8; }
   .boom .bola img { width: 115%; height: 115%; object-fit: contain; }
+  .boom .bola.expl { width: 250px; height: 250px; }
+  .boom .bola.expl img { width: 100%; height: 100%; }
   @keyframes treme { 25% { transform: translate(-6px, 3px) rotate(-2deg); } 50% { transform: translate(5px, -4px) rotate(2deg); } 75% { transform: translate(-3px, -2px); } }
   .boom .bum { position: relative; margin-top: 8px; font: 800 104px/0.9 var(--tit); color: var(--papel); -webkit-text-stroke: 5px var(--tinta); text-shadow: 0 8px 0 var(--tinta); transform: rotate(-5deg); animation: bum .5s cubic-bezier(.2,1.4,.4,1) both .1s; }
   @keyframes bum { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.15) rotate(-3deg); opacity: 1; } to { transform: scale(1) rotate(-5deg); } }
@@ -330,6 +332,7 @@ function cardHTML(c, extra = '') {
   return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${c}.webp" alt="" loading="lazy" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>DOGS</div></div></div>';
+new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
 $('deco2').innerHTML = cardHTML('bomba', 'mini');
@@ -837,7 +840,7 @@ function showBoom(bm) {
   b.className = 'boom' + (salvo ? ' salvo' : '');
   b.innerHTML = `<svg class="raio" viewBox="0 0 400 400" aria-hidden="true"><polygon points="${starPts(200, 200, 200, 120, 14)}" fill="${salvo ? '#9BE36D' : '#FFC23D'}" stroke="#1B1524" stroke-width="6" stroke-linejoin="round"/><polygon points="${starPts(200, 200, 130, 82, 12)}" fill="#FFF6E8" stroke="#1B1524" stroke-width="5" stroke-linejoin="round"/></svg>
     ${bits}
-    <div class="bola"><img src="img/${salvo ? 'osso' : 'bomba'}.webp" alt=""></div>
+    <div class="bola${salvo ? '' : ' expl'}"><img src="img/${salvo ? 'osso' : 'explodido'}.webp" alt=""></div>
     <div class="bum">${salvo ? 'UFA!' : 'BUM!'}</div>
     <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 40, !salvo)}<b>${salvo ? `${esc(quem)} ${bm.who === me ? 'desarmaste' : 'desarmou'} a Bola!` : `${esc(quem)} ${bm.who === me ? 'explodiste' : 'explodiu'}!`}</b></div>
       <span>${salvo ? 'Um Osso Desarmador salvou o dia. A Bola volta para o monte, escondida.' : `Sem Osso, não há salvação. ${st.phase === 'fim' ? 'Acabou a partida.' : `Restam ${vivos} cães na mesa.`}`}</span></div>
