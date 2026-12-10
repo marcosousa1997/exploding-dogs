@@ -134,7 +134,7 @@
   .gcard.big { width: 140px; height: 196px; border-radius: 16px; padding: 6px; }
   .gcard.big .nm { font-size: 16px; } .gcard.big .tg { font-size: 10px; } .gcard.big .no { font-size: 14px; }
   .gcard.mini { width: 74px; height: 104px; border-radius: 10px; padding: 3px; } .gcard.mini .nm { font-size: 9px; } .gcard.mini .tg { font-size: 6px; }
-  .revela { position: fixed; inset: 0; z-index: 35; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(14,10,24,.78); }
+  .revela { position: fixed; inset: 0; z-index: 35; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(14,10,24,.9); }
   .revela.on { display: flex; animation: fundo .2s ease-out; }
   .revela h3 { margin: 0; font: 800 28px/1.1 var(--tit); color: var(--papel); }
   .revela.perdeu h3 { color: #FF8A7A; }
@@ -332,11 +332,11 @@ const CARDS = {
   abanar:  { nome: 'Abanar o Canil',    cor: '#FFC23D', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
   farejar: { nome: 'Farejar',           cor: '#FF8FC1', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
   nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela a jogada de outro jogador nos 8 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
-  r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r4: { nome: 'Bulldog Rabugento', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r5: { nome: 'Galgo Apressado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r4: { nome: 'Bulldog Rabugento', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r5: { nome: 'Galgo Apressado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
 };
 const TAGS = { bomba: 'PERIGO', osso: 'DEFESA', nao: 'REAÇÃO', r1: 'RAÇA', r2: 'RAÇA', r3: 'RAÇA', r4: 'RAÇA', r5: 'RAÇA' };
 const BREEDS = ['r1', 'r2', 'r3', 'r4', 'r5'];
@@ -594,9 +594,13 @@ function renderGame(prev) {
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
   const dKey = (s.discard_count ?? 0) + '|' + (s.discard_top || '');
-  $('discard').innerHTML = s.discard_top ? cardHTML(s.discard_top, '', gseed() + ':d' + (s.discard_count ?? 0)) : '<div class="vazio">descarte</div>';
-  if (lastDiscard !== null && dKey !== lastDiscard && s.discard_top) { const d = $('discard'); d.classList.remove('pousa'); void d.offsetWidth; d.classList.add('pousa'); }
-  lastDiscard = dKey;
+  if (dKey !== lastDiscard) {
+    const d = $('discard');
+    d.innerHTML = s.discard_top ? cardHTML(s.discard_top, '', gseed() + ':d' + (s.discard_count ?? 0)) : '<div class="vazio">descarte</div>';
+    d.classList.remove('pousa');
+    if (lastDiscard !== null && s.discard_top) { void d.offsetWidth; d.classList.add('pousa'); }
+    lastDiscard = dKey;
+  }
   if (prev?.state && (prev.state.deck_count ?? 0) > (s.deck_count ?? 0)) { const m = $('monte'); m.classList.remove('puxa'); void m.offsetWidth; m.classList.add('puxa'); }
 
   // registo: as 2 últimas linhas
