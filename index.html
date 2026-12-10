@@ -104,6 +104,14 @@
   .log { font-size: 13px; line-height: 1.5; color: var(--suave); text-align: center; min-height: 40px; }
   .log b { color: var(--papel); font-weight: 600; }
   .mao-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .bal { position: fixed; z-index: 15; transform: translate(-50%, -100%); background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); border-radius: 14px; padding: 4px 11px; font: 800 14px var(--tit); white-space: nowrap; box-shadow: 0 3px 0 var(--tinta); pointer-events: none; animation: balao 2.4s ease-out forwards; }
+  .bal::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--tinta); border-bottom: 0; }
+  .bal.nao { background: var(--rosa); color: #fff; }
+  @keyframes balao { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.5); } 12% { opacity: 1; transform: translate(-50%, -100%) scale(1.08); } 20% { transform: translate(-50%, -100%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -110%); } }
+  .hist { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
+  .hist div { padding: 8px 4px; border-bottom: 1px solid var(--linha); font-size: 14.5px; line-height: 1.35; color: var(--suave2); }
+  .hist div:first-child { color: var(--papel); }
+  .hist b { color: var(--papel); font-weight: 600; }
   .dicamao { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); text-align: center; font-size: 12.5px; font-weight: 600; color: var(--mostarda); min-height: 16px; pointer-events: none; }
   .ver { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: none; gap: 14px; align-items: center; background: var(--painel); border: 3px solid var(--tinta); border-radius: 20px; padding: 12px 14px; box-shadow: 0 6px 0 var(--tinta); z-index: 6; animation: aparece .18s ease-out; }
   .ver.on { display: flex; }
@@ -255,7 +263,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 32</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 33</div>
   </div>
 </section>
 
@@ -282,6 +290,7 @@
     <div style="display: flex; gap: 8px">
       <button class="ico" id="bt-som" aria-label="Som"></button>
       <button class="ico" id="bt-ajuda" aria-label="Regras">?</button>
+      <button class="ico" id="bt-hist" aria-label="Histórico de jogadas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
       <button class="ico" id="bt-desistir" aria-label="Sair da partida"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
     </div>
   </div>
@@ -591,8 +600,39 @@ function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null;
 function myTurn() { return st.phase === 'jogo' && curUid() === me && !st.state.pending; }
 function meAlive() { return st.players.find(p => p.uid === me)?.alive; }
 
+function balao(uid, txt, cls = '') {
+  const el = document.querySelector(`#seats .seat[data-u="${uid}"] .av`);
+  if (!el || !txt) return;
+  const r = el.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'bal ' + cls; b.textContent = txt;
+  b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 6) + 'px';
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 2500);
+}
+$('bt-hist').onclick = () => {
+  const L = [...(st?.state?.log || [])].reverse();
+  openModal('hist', `<h2>Jogadas desta partida</h2><div class="hist">${L.length ? L.map(l => `<div>${logLine(l)}</div>`).join('') : '<div>Ainda não houve jogadas.</div>'}</div><button class="btn" id="m-ok">Fechar</button>`);
+  $('m-ok').onclick = closeModal;
+};
+function tuLinha(l) {
+  const eu = st?.players.find(p => p.uid === me)?.name;
+  if (!eu || !l) return l;
+  const E = eu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), R = x => new RegExp(x.replace('EU', E));
+  let t = l.replace(R('roubou uma carta a EU'), 'roubou-te uma carta').replace(R('deu uma carta a EU'), 'deu-te uma carta')
+    .replace(R('jogou Pedir Patinha a EU'), 'pediu-te patinha').replace(R('pediu patinha a EU'), 'pediu-te patinha')
+    .replace(R('pediu (.+?) a EU'), 'pediu-te $1').replace(R('teve de o dar a EU'), 'teve de to dar')
+    .replace(R('roubar a EU'), 'te roubar').replace(R('contra EU'), 'contra ti');
+  if (t.startsWith(eu + ' ')) {
+    let r = t.slice(eu.length + 1);
+    const V = [['jogou', 'Jogaste'], ['saltou', 'Saltaste'], ['tirou', 'Tiraste'], ['roubou', 'Roubaste'], ['deu', 'Deste'], ['escondeu', 'Escondeste'], ['foi buscar', 'Foste buscar'], ['foi dar', 'Foste dar'], ['ladrou', 'Ladraste'], ['explodiu', 'Explodiste'], ['ganhou', 'Ganhaste'], ['saiu', 'Saíste'], ['tem de', 'Tens de'], ['não tinha', 'Não tinhas'], ['já não tinha', 'Já não tinhas'], ['tinha', 'Tinhas'], ['pediu', 'Pediste'], ['abanou', 'Abanaste'], ['farejou', 'Farejaste'], ['atacou', 'Atacaste']];
+    for (const [a, b] of V) if (r.startsWith(a)) { r = b + r.slice(a.length); break; }
+    t = r.replace('desarmou-a', 'desarmaste-a').replace('e saltou o turno', 'e saltaste o turno').replace('e teve de', 'e tiveste de')
+      .replace('Recebeu!', 'Recebeste!').replace('e roubou', 'e roubaste').replace('e pediu', 'e pediste').replace('e baralhou', 'e baralhaste');
+  }
+  return t;
+}
 function logLine(l) {
-  let h = esc(l);
+  let h = esc(tuLinha(l));
   const nomes = [...new Set((st?.players || []).map(p => esc(p.name)).filter(Boolean))].sort((a, b) => b.length - a.length);
   if (!nomes.length) return h;
   const re = new RegExp('(' + nomes.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
@@ -604,7 +644,7 @@ function renderGame(prev) {
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  setHTML($('seats'), players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
+  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
@@ -619,7 +659,7 @@ function renderGame(prev) {
   if (prev?.state && (prev.state.deck_count ?? 0) > (s.deck_count ?? 0)) { const m = $('monte'); m.classList.remove('puxa'); void m.offsetWidth; m.classList.add('puxa'); }
 
   // registo: as 2 últimas linhas
-  setHTML($('log'), (s.log || []).slice(-2).map(logLine).join('<br>'));
+  setHTML($('log'), (s.log || []).slice(-1).map(logLine).join(''));
 
   // estado
   let txt = '', cls = '';
@@ -641,6 +681,12 @@ function renderGame(prev) {
   renderHand();
   updateButtons();
 
+  // balão no cão de quem jogou
+  if (prev?.state && s.last && JSON.stringify(prev.state.last) !== JSON.stringify(s.last)) {
+    const n = s.last.n || 1;
+    balao(s.last.by, n === 2 ? 'Par!' : n === 3 ? 'Trio!' : n === 5 ? '5 diferentes!' : (CARDS[s.last.card]?.nome || '') + '!');
+  }
+  if (prev?.state?.pending?.type === 'nao' && s.pending?.type === 'nao' && s.pending.nopes > prev.state.pending.nopes) balao(s.pending.last, 'Não!', 'nao');
   // sons de jogadas dos outros
   if (prev?.state && JSON.stringify(prev.state.last) !== JSON.stringify(s.last) && s.last) sfx(s.last.card === 'ataque' ? 'ataque' : 'jogar');
   if (prev?.state?.pending?.type === 'nao' && s.pending?.type === 'nao' && s.pending.nopes > prev.state.pending.nopes) sfx('ladrar');
