@@ -1,0 +1,11 @@
+{
+  "name": "Exploding Dogs",
+  "short_name": "Exploding Dogs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f1a2e",
+  "theme_color": "#1f1a2e",
+  "lang": "pt-PT",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

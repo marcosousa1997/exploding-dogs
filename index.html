@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1a2e">
+<title>Exploding Dogs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    --bg: #1f1a2e; --panel: #2b2540; --panel2: #362f50; --ink: #f6f1ff; --muted: #b3a9cc;
+    --accent: #ffb347; --danger: #ff5d5d; --good: #5fd39a; --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 12px 16px; background: var(--accent);
+    color: #2a1a00; font-weight: 700; cursor: pointer; }
+  button.ghost { background: var(--panel2); color: var(--ink); font-weight: 600; }
+  button.danger { background: var(--danger); color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  input { font: inherit; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--panel2);
+    background: var(--panel); color: var(--ink); width: 100%; }
+  input:focus { outline: none; border-color: var(--accent); }
+  h1 { font-size: 30px; margin: 8px 0 4px; letter-spacing: -.5px; }
+  h2 { font-size: 20px; margin: 0 0 12px; }
+  .screen { display: none; flex: 1; flex-direction: column; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 640px; width: 100%; margin: 0 auto; }
+  .screen.on { display: flex; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .card-panel { background: var(--panel); border-radius: var(--radius); padding: 16px; }
+  .colors { display: flex; gap: 8px; flex-wrap: wrap; }
+  .colors button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+  .colors button.sel { border-color: var(--ink); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #1b1427; flex: none; }
+  .plist { display: flex; flex-direction: column; gap: 8px; }
+  .pitem { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 12px; padding: 8px 12px; }
+  .code { font-size: 40px; font-weight: 900; letter-spacing: 6px; color: var(--accent); }
+  .err { color: var(--danger); min-height: 1.2em; font-size: 14px; }
+
+  /* jogo */
+  #s-jogo { padding: 10px; gap: 10px; }
+  .seats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .seat { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; border-radius: 12px; background: var(--panel); min-width: 70px; border: 2px solid transparent; }
+  .seat.turn { border-color: var(--accent); }
+  .seat.dead { opacity: .4; }
+  .seat .nm { font-size: 12px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .ct { font-size: 11px; color: var(--muted); }
+  .table { display: flex; gap: 14px; justify-content: center; align-items: center; padding: 6px 0; }
+  .pile { width: 86px; height: 120px; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; font-size: 13px; text-align: center; }
+  .pile.deck { background: repeating-linear-gradient(45deg, #4a3c7a, #4a3c7a 8px, #54458a 8px, #54458a 16px); border: 3px solid #6f5fb0; }
+  .pile.deck b { font-size: 26px; }
+  .pile.discard { border: 2px dashed var(--panel2); color: var(--muted); }
+  .status { text-align: center; font-weight: 700; min-height: 1.4em; }
+  .status.mine { color: var(--accent); }
+  .log { background: var(--panel); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); max-height: 92px; overflow-y: auto; }
+  .log div:last-child { color: var(--ink); }
+  .hand-wrap { margin-top: auto; }
+  .hand { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 4px; }
+  .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .actions button { flex: 1; }
+
+  .gcard { flex: none; width: 78px; height: 112px; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; color: #1b1427; font-size: 11px; font-weight: 700; line-height: 1.1; border: 3px solid rgba(0,0,0,.15); transition: transform .12s; cursor: pointer; user-select: none; }
+  .gcard .ic { font-size: 32px; }
+  .gcard.sel { transform: translateY(-10px); border-color: var(--ink); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+  .gcard.big { width: 96px; height: 136px; font-size: 13px; }
+  .gcard.big .ic { font-size: 40px; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(10,6,20,.75); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .modal-bg.on { display: flex; }
+  .modal { background: var(--panel); border-radius: 20px 20px 0 0; padding: 20px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+  .modal .cards { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .boom { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 30; pointer-events: none; text-align: center; }
+  .boom.on { display: flex; animation: boom 1.8s ease-out forwards; }
+  .boom .big { font-size: 120px; }
+  .boom .txt { font-size: 26px; font-weight: 900; text-shadow: 0 2px 10px #000; padding: 0 20px; }
+  @keyframes boom { 0% { background: rgba(255,120,40,.9); transform: scale(.6); } 20% { transform: scale(1.1); } 40% { transform: scale(1); } 100% { background: rgba(255,120,40,0); opacity: 0; } }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel2); padding: 10px 16px; border-radius: 12px; z-index: 40; display: none; max-width: 90%; text-align: center; }
+  .toast.on { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ENTRADA -->
+<section class="screen on" id="s-entrada">
+  <h1>💣🐶 Exploding Dogs</h1>
+  <p class="muted" style="margin-top:0">Não tires a Bola Explosiva. O último cão de pé ganha.</p>
+  <div class="card-panel col">
+    <label>O teu nome<input id="in-nome" maxlength="20" autocomplete="nickname"></label>
+    <div><div class="muted" style="margin-bottom:6px">A tua cor</div><div class="colors" id="cores"></div></div>
+  </div>
+  <div class="card-panel col" style="margin-top:12px">
+    <button id="bt-criar">Criar sala</button>
+    <div class="row"><input id="in-codigo" placeholder="Código" maxlength="4" style="text-transform:uppercase"><button class="ghost" id="bt-entrar" style="flex:none">Entrar</button></div>
+    <div class="err" id="err-entrada"></div>
+  </div>
+</section>
+
+<!-- SALA DE ESPERA -->
+<section class="screen" id="s-espera">
+  <div class="muted">Código da sala</div>
+  <div class="code" id="esp-codigo">----</div>
+  <div class="row" style="margin:6px 0 14px"><button class="ghost" id="bt-partilhar">Partilhar link</button></div>
+  <h2 id="esp-titulo">Jogadores</h2>
+  <div class="plist" id="esp-lista"></div>
+  <div style="margin-top:auto" class="col">
+    <div class="muted" id="esp-info"></div>
+    <button id="bt-comecar">Começar</button>
+    <button class="ghost" id="bt-sair">Sair da sala</button>
+    <div class="err" id="err-espera"></div>
+  </div>
+</section>
+
+<!-- JOGO -->
+<section class="screen" id="s-jogo">
+  <div class="seats" id="seats"></div>
+  <div class="table">
+    <div class="pile deck"><b id="deck-n">0</b>no baralho</div>
+    <div class="pile discard" id="discard">descarte</div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="log" id="log"></div>
+  <div class="hand-wrap">
+    <div class="muted" style="font-size:13px">A tua mão (<span id="hand-n">0</span>)</div>
+    <div class="hand" id="hand"></div>
+    <div class="actions">
+      <button class="ghost" id="bt-jogar" disabled>Jogar</button>
+      <button id="bt-tirar" disabled>Tirar carta</button>
+    </div>
+  </div>
+</section>
+
+<!-- FIM -->
+<section class="screen" id="s-fim">
+  <div style="text-align:center;margin-top:40px">
+    <div style="font-size:80px">🏆</div>
+    <h1 id="fim-titulo"></h1>
+    <p class="muted" id="fim-sub"></p>
+  </div>
+  <div class="card-panel" style="margin-top:16px"><h2>Ordem das explosões</h2><div class="plist" id="fim-lista"></div></div>
+  <div style="margin-top:auto" class="col">
+    <button id="bt-outra">Jogar outra vez</button>
+    <button class="ghost" id="bt-fim-sair">Sair</button>
+    <div class="muted" id="fim-info" style="text-align:center"></div>
+  </div>
+</section>
+
+<div class="modal-bg" id="modal"><div class="modal" id="modal-body"></div></div>
+<div class="boom" id="boom"><div class="big">💥</div><div class="txt" id="boom-txt"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL = 'https://vafkqanziaqbytapmzni.supabase.co';
+const SB_KEY = 'sb_publishable_VMVdWNbA3A7_9QAr91B-gA_KS9cRsbk';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const COLORS = ['#ffb347', '#7ed6df', '#ff7eb6', '#9be36d', '#c39bff', '#ffd95a', '#ff8a65', '#6fb7ff'];
+const CARDS = {
+  bomba:   { nome: 'Bola Explosiva',    ic: '💣', cor: '#ff5d5d', txt: 'Explodes, a não ser que tenhas um Osso.' },
+  osso:    { nome: 'Osso Desarmador',   ic: '🦴', cor: '#5fd39a', txt: 'Salva-te de uma Bola Explosiva.' },
+  ataque:  { nome: 'Ataque da Matilha', ic: '⚔️', cor: '#ffa36b', txt: 'Acabas a vez sem tirar; o seguinte joga 2 turnos.' },
+  passeio: { nome: 'Passeio',           ic: '🦮', cor: '#7ed6df', txt: 'Acabas um turno sem tirar carta.' },
+  patinha: { nome: 'Pedir Patinha',     ic: '🐾', cor: '#c39bff', txt: 'Um jogador dá-te uma carta à escolha dele.' },
+  abanar:  { nome: 'Abanar o Canil',    ic: '🌀', cor: '#ffd95a', txt: 'Baralha o monte.' },
+  farejar: { nome: 'Farejar',           ic: '👃', cor: '#ff7eb6', txt: 'Vês as 3 cartas de cima.' },
+  nao:     { nome: 'Ladrar Não',        ic: '🚫', cor: '#e0e0e0', txt: 'Cancela uma ação.' },
+  r1: { nome: 'Salsicha Comprido', ic: '🌭', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r2: { nome: 'Cão Despenteado',   ic: '🐩', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r3: { nome: 'Cão de Óculos',     ic: '🤓', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r4: { nome: 'Bulldog Rabugento', ic: '😤', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+  r5: { nome: 'Galgo Apressado',   ic: '💨', cor: '#d9c7a7', txt: 'Raça. Joga um par para roubar uma carta.' },
+};
+const BREEDS = ['r1', 'r2', 'r3', 'r4', 'r5'];
+const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao', 'r1', 'r2', 'r3', 'r4', 'r5', 'bomba'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+let me = null, room = null, st = null, sel = [], chan = null, busy = false, lastBoom = null, modalKind = null;
+let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), ms); }
+function errMsg(e) { return (e && (e.message || e.error_description)) || 'Algo correu mal'; }
+function avatar(p) { return `<div class="avatar" style="background:${COLORS[p.color % COLORS.length]}">${esc((p.name || '?')[0].toUpperCase())}</div>`; }
+function cardHTML(c, extra = '') {
+  const d = CARDS[c] || { nome: c, ic: '❔', cor: '#ccc' };
+  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="ic">${d.ic}</div><div>${esc(d.nome)}</div></div>`;
+}
+const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || '?';
+
+async function ensureAuth() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) { me = data.session.user.id; return; }
+  const { data: d, error } = await sb.auth.signInAnonymously();
+  if (error) throw error;
+  me = d.user.id;
+}
+
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+
+// ---------- entrada ----------
+function renderColors() {
+  $('cores').innerHTML = COLORS.map((c, i) => `<button style="background:${c}" class="${i === myColor ? 'sel' : ''}" data-i="${i}" aria-label="cor ${i + 1}"></button>`).join('');
+}
+$('cores').onclick = e => { const b = e.target.closest('button'); if (!b) return; myColor = Number(b.dataset.i); localStorage.setItem('ed_cor', myColor); renderColors(); };
+$('in-nome').value = localStorage.getItem('ed_nome') || '';
+
+function getName() {
+  const n = $('in-nome').value.trim();
+  if (!n) { $('err-entrada').textContent = 'Escreve o teu nome primeiro.'; return null; }
+  localStorage.setItem('ed_nome', n);
+  return n;
+}
+
+$('bt-criar').onclick = async () => {
+  const n = getName(); if (!n) return;
+  try { await ensureAuth(); const code = await rpc('ed_criar', { p_name: n, p_color: myColor }); await openRoom(code); }
+  catch (e) { $('err-entrada').textContent = errMsg(e); }
+};
+$('bt-entrar').onclick = async () => {
+  const n = getName(); if (!n) return;
+  const code = $('in-codigo').value.trim().toUpperCase();
+  if (code.length !== 4) { $('err-entrada').textContent = 'O código tem 4 letras.'; return; }
+  try { await ensureAuth(); await rpc('ed_entrar', { p_code: code, p_name: n, p_color: myColor }); await openRoom(code); }
+  catch (e) { $('err-entrada').textContent = errMsg(e); }
+};
+
+// ---------- sala ----------
+async function openRoom(code) {
+  room = code;
+  localStorage.setItem('ed_sala', code);
+  history.replaceState(null, '', '?sala=' + code);
+  if (chan) sb.removeChannel(chan);
+  chan = sb.channel('ed-' + code)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_salas', filter: 'code=eq.' + code }, refreshSoon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_jogadores', filter: 'room_code=eq.' + code }, refreshSoon)
+    .subscribe();
+  await refresh();
+}
+
+let refreshTimer = null;
+function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 80); }
+setInterval(() => { if (room && !document.hidden) refresh(); }, 6000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room) refresh(); });
+
+async function refresh() {
+  if (!room) return;
+  try {
+    const s = await rpc('ed_estado', { p_code: room });
+    if (st && s.version < st.version) return;
+    const prev = st; st = s;
+    render(prev);
+  } catch (e) {
+    if (/não existe|não estás/.test(errMsg(e))) { leaveLocal(); toast(errMsg(e)); }
+  }
+}
+
+function leaveLocal() {
+  room = null; st = null; sel = [];
+  localStorage.removeItem('ed_sala');
+  history.replaceState(null, '', location.pathname);
+  if (chan) { sb.removeChannel(chan); chan = null; }
+  closeModal(); show('s-entrada');
+}
+
+function render(prev) {
+  if (st.phase === 'lobby') return renderLobby();
+  if (st.phase === 'fim' && !st.state.order) return renderLobby();
+  if (st.phase === 'fim') { renderGame(prev); return renderEnd(); }
+  renderGame(prev);
+}
+
+function renderLobby() {
+  show('s-espera');
+  closeModal();
+  $('esp-codigo').textContent = st.code;
+  $('esp-lista').innerHTML = st.players.map(p => `<div class="pitem">${avatar(p)}<div>${esc(p.name)}${p.uid === st.host ? ' <span class="muted">· anfitrião</span>' : ''}${p.uid === me ? ' <span class="muted">· tu</span>' : ''}</div></div>`).join('');
+  $('esp-titulo').textContent = `Jogadores (${st.players.length}/8)`;
+  const host = st.host === me, n = st.players.length;
+  $('bt-comecar').style.display = host ? '' : 'none';
+  $('bt-comecar').disabled = n < 2;
+  $('esp-info').textContent = host ? (n < 2 ? 'Precisas de pelo menos 2 jogadores.' : '') : 'À espera que o anfitrião comece…';
+}
+
+$('bt-partilhar').onclick = async () => {
+  const url = location.origin + location.pathname + '?sala=' + room;
+  try { if (navigator.share) await navigator.share({ title: 'Exploding Dogs', text: 'Entra na minha sala: ' + room, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch {}
+};
+$('bt-comecar').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); refresh(); } catch (e) { $('err-espera').textContent = errMsg(e); } };
+$('bt-sair').onclick = async () => { try { await rpc('ed_sair', { p_code: room }); } catch {} leaveLocal(); };
+$('bt-fim-sair').onclick = $('bt-sair').onclick;
+$('bt-outra').onclick = async () => { try { await rpc('ed_comecar', { p_code: room }); sel = []; refresh(); } catch (e) { toast(errMsg(e)); } };
+
+// ---------- jogo ----------
+function curUid() { const s = st.state; return s.order ? s.order[s.turn] : null; }
+function myTurn() { return st.phase === 'jogo' && curUid() === me && !st.state.pending; }
+function meAlive() { return st.players.find(p => p.uid === me)?.alive; }
+
+function renderGame(prev) {
+  if (st.phase === 'jogo') show('s-jogo');
+  const s = st.state, cur = curUid();
+  const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
+  $('seats').innerHTML = players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}">${avatar(p)}<div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div><div class="ct">${p.alive ? p.cards + ' cartas' : '💥 explodiu'}</div></div>`).join('');
+  $('deck-n').textContent = s.deck_count ?? 0;
+  $('discard').innerHTML = s.discard_top ? cardHTML(s.discard_top) : 'descarte';
+  $('log').innerHTML = (s.log || []).map(l => `<div>${esc(l)}</div>`).join('');
+  $('log').scrollTop = 1e6;
+
+  // estado do turno
+  let txt = '', mine = false;
+  if (st.phase === 'jogo') {
+    if (s.pending?.type === 'osso') txt = s.pending.who === me ? 'Esconde a Bola Explosiva no baralho' : `${pname(s.pending.who)} está a esconder a Bola…`;
+    else if (s.pending?.type === 'patinha') txt = s.pending.to === me ? `Dá uma carta a ${pname(s.pending.from)}` : `${pname(s.pending.to)} está a escolher uma carta para ${pname(s.pending.from)}`;
+    else if (cur === me) { txt = 'É a tua vez' + (s.turns > 1 ? ` (${s.turns} turnos)` : ''); mine = true; }
+    else txt = `Vez de ${pname(cur)}` + (s.turns > 1 ? ` (${s.turns} turnos)` : '');
+    if (!meAlive()) txt = '💥 Explodiste. Estás a ver o resto do jogo.';
+  }
+  $('status').textContent = txt;
+  $('status').classList.toggle('mine', mine);
+
+  // mão
+  const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  // manter seleção válida
+  const counts = {}; hand.forEach(c => counts[c] = (counts[c] || 0) + 1);
+  const selCount = {}; sel = sel.filter(c => { selCount[c] = (selCount[c] || 0) + 1; return selCount[c] <= (counts[c] || 0); });
+  if (!myTurn()) sel = [];
+  const used = {};
+  $('hand').innerHTML = hand.map((c, i) => {
+    used[c] = (used[c] || 0) + 1;
+    const isSel = sel.filter(x => x === c).length >= used[c];
+    return cardHTML(c, isSel ? 'sel' : '').replace('data-c=', `data-i="${i}" data-c=`);
+  }).join('');
+  $('hand-n').textContent = hand.length;
+  updateButtons();
+
+  // explosão
+  if (s.boom && s.boom.at !== lastBoom) {
+    const fresh = prev && prev.state && JSON.stringify(prev.state.boom) !== JSON.stringify(s.boom);
+    lastBoom = s.boom.at;
+    if (fresh) showBoom(s.boom.saved ? `${pname(s.boom.who)} tirou uma Bola… e desarmou-a! 🦴` : `${pname(s.boom.who)} explodiu!`);
+  }
+  if (!lastBoom && s.boom) lastBoom = s.boom.at;
+
+  // modais que dependem do estado
+  if (st.phase === 'jogo' && s.pending?.type === 'osso' && s.pending.who === me) openDefuse();
+  else if (st.phase === 'jogo' && s.pending?.type === 'patinha' && s.pending.to === me) openGive();
+  else if (modalKind === 'defuse' || modalKind === 'give') closeModal();
+}
+
+function updateButtons() {
+  const t = myTurn() && !busy;
+  $('bt-tirar').disabled = !t;
+  const ok = t && validPlay();
+  $('bt-jogar').disabled = !ok;
+  $('bt-jogar').textContent = sel.length === 2 ? 'Jogar par' : 'Jogar';
+}
+function validPlay() {
+  if (sel.length === 1) return !['bomba', 'osso', 'nao', ...BREEDS].includes(sel[0]);
+  if (sel.length === 2) return sel[0] === sel[1] && BREEDS.includes(sel[0]);
+  return false;
+}
+
+$('hand').onclick = e => {
+  const el = e.target.closest('.gcard'); if (!el) return;
+  const c = el.dataset.c;
+  if (!myTurn()) { cardInfo(c); return; }
+  if (el.classList.contains('sel')) { const i = sel.lastIndexOf(c); if (i >= 0) sel.splice(i, 1); }
+  else {
+    if (sel.length && !(sel.length === 1 && sel[0] === c && BREEDS.includes(c))) sel = [];
+    sel.push(c);
+  }
+  renderGame(st);
+  const d = CARDS[c]; if (d && sel.length === 1 && sel[0] === c) toast(d.nome + ': ' + d.txt, 2200);
+};
+function cardInfo(c) { const d = CARDS[c]; if (d) toast(d.nome + ': ' + d.txt, 2600); }
+
+$('bt-tirar').onclick = async () => {
+  if (busy) return; busy = true; updateButtons();
+  try {
+    const r = await rpc('ed_tirar', { p_code: room });
+    if (r.tirou && r.tirou !== 'bomba') toast('Tiraste: ' + CARDS[r.tirou].nome);
+  } catch (e) { toast(errMsg(e)); }
+  busy = false; await refresh();
+};
+
+$('bt-jogar').onclick = async () => {
+  if (!validPlay()) return;
+  const c = sel[0];
+  const needsTarget = sel.length === 2 || c === 'patinha';
+  if (needsTarget) return chooseTarget(sel.length === 2 ? 'A quem queres roubar uma carta?' : 'A quem pedes patinha?', uid => play([...sel], uid));
+  play([...sel], null);
+};
+
+async function play(cards, alvo) {
+  busy = true; updateButtons();
+  try {
+    const r = await rpc('ed_jogar', { p_code: room, p_cards: cards, p_alvo: alvo });
+    sel = [];
+    if (r.farejar) showPeek(r.farejar);
+    if (r.roubou) toast('Roubaste: ' + CARDS[r.roubou].nome);
+  } catch (e) { toast(errMsg(e)); }
+  busy = false; await refresh();
+}
+
+// ---------- modais ----------
+function openModal(kind, html) { modalKind = kind; $('modal-body').innerHTML = html; $('modal').classList.add('on'); }
+function closeModal() { modalKind = null; $('modal').classList.remove('on'); }
+$('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give'].includes(modalKind)) closeModal(); };
+
+function chooseTarget(title, cb) {
+  const others = st.players.filter(p => p.alive && p.uid !== me && p.seat !== null);
+  openModal('target', `<h2>${esc(title)}</h2><div class="plist">${others.map(p => `<button class="ghost pitem" data-u="${p.uid}" style="text-align:left">${avatar(p)}<span>${esc(p.name)} <span class="muted">· ${p.cards} cartas</span></span></button>`).join('')}</div><button class="ghost" id="m-cancel">Cancelar</button>`);
+  $('modal-body').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { closeModal(); cb(b.dataset.u); });
+  $('m-cancel').onclick = closeModal;
+}
+
+function showPeek(cards) {
+  openModal('peek', `<h2>👃 As próximas cartas</h2><p class="muted" style="margin:0">Da esquerda para a direita: a primeira é a de cima. Só tu as vês.</p><div class="cards">${cards.length ? cards.map((c, i) => `<div class="col" style="align-items:center;gap:4px"><span class="muted">${i + 1}.ª</span>${cardHTML(c, 'big')}</div>`).join('') : '<p>O baralho está vazio.</p>'}</div><button id="m-ok">Fechar</button>`);
+  $('m-ok').onclick = closeModal;
+}
+
+function openDefuse() {
+  if (modalKind === 'defuse') return;
+  const n = st.state.deck_count ?? 0;
+  openModal('defuse', `<h2>🦴 Salvaste-te!</h2><p class="muted" style="margin:0">Esconde a Bola Explosiva no baralho. Ninguém vê onde.</p>
+    <div class="col">
+      <button class="ghost" data-p="0">No topo (a próxima carta)</button>
+      <button class="ghost" data-p="${n}">No fundo</button>
+      <div class="row"><span style="flex:none">Posição</span><input type="range" id="m-pos" min="1" max="${n + 1}" value="${Math.min(3, n + 1)}" style="padding:0"><b id="m-pos-v" style="flex:none;width:2.5em;text-align:right">${Math.min(3, n + 1)}.ª</b></div>
+      <button class="ghost" id="m-pos-ok">Pôr nesta posição</button>
+      <button data-p="-1">Ao acaso</button>
+    </div>`);
+  $('m-pos').oninput = () => $('m-pos-v').textContent = $('m-pos').value + '.ª';
+  const go = async pos => { closeModal(); modalKind = 'defuse-wait'; try { await rpc('ed_desarmar', { p_code: room, p_pos: pos }); } catch (e) { toast(errMsg(e)); modalKind = null; } modalKind = null; refresh(); };
+  $('modal-body').querySelectorAll('[data-p]').forEach(b => b.onclick = () => go(Number(b.dataset.p)));
+  $('m-pos-ok').onclick = () => go(Number($('m-pos').value) - 1);
+}
+
+function openGive() {
+  if (modalKind === 'give') return;
+  const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  openModal('give', `<h2>🐾 ${esc(pname(st.state.pending.from))} pediu-te patinha</h2><p class="muted" style="margin:0">Escolhe a carta que lhe dás.</p><div class="cards">${hand.map(c => cardHTML(c)).join('')}</div>`);
+  $('modal-body').querySelectorAll('.gcard').forEach(el => el.onclick = async () => {
+    closeModal(); modalKind = 'give-wait';
+    try { await rpc('ed_dar', { p_code: room, p_card: el.dataset.c }); } catch (e) { toast(errMsg(e)); }
+    modalKind = null; refresh();
+  });
+}
+
+function showBoom(txt) {
+  const b = $('boom'); $('boom-txt').textContent = txt;
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  if (navigator.vibrate) navigator.vibrate([80, 40, 200]);
+}
+
+// ---------- fim ----------
+function renderEnd() {
+  show('s-fim'); closeModal();
+  const w = st.state.winner;
+  $('fim-titulo').textContent = w === me ? 'Ganhaste!' : `${pname(w)} ganhou!`;
+  $('fim-sub').textContent = w === me ? 'O último cão de pé. 🐶' : 'Para a próxima é que é.';
+  const dead = (st.state.log || []).filter(l => l.endsWith(' explodiu!')).map(l => l.replace(' explodiu!', ''));
+  $('fim-lista').innerHTML = dead.length ? dead.map((n, i) => `<div class="pitem">${i + 1}. 💥 ${esc(n)}</div>`).join('') : '<div class="muted">—</div>';
+  const host = st.host === me;
+  $('bt-outra').style.display = host ? '' : 'none';
+  $('fim-info').textContent = host ? '' : 'À espera que o anfitrião comece outra partida…';
+}
+
+// ---------- arranque ----------
+renderColors();
+(async () => {
+  const q = new URLSearchParams(location.search).get('sala');
+  const saved = localStorage.getItem('ed_sala');
+  const code = (q || saved || '').toUpperCase();
+  if (!code) return;
+  $('in-codigo').value = code;
+  try {
+    await ensureAuth();
+    const name = localStorage.getItem('ed_nome');
+    if (!name) return; // precisa de nome; fica no ecrã de entrada com o código preenchido
+    await rpc('ed_entrar', { p_code: code, p_name: name, p_color: myColor });
+    await openRoom(code);
+  } catch (e) { $('err-entrada').textContent = errMsg(e); localStorage.removeItem('ed_sala'); }
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
