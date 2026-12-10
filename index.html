@@ -352,7 +352,7 @@ let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 // ---------- peças visuais ----------
 function dog(col, size = 44, dead = false) {
   const i = Math.max(0, COLORS.indexOf(col)) % 6, b = Math.max(2, Math.round(size * 0.07));
-  return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"><img class="lc" src="img/d${i}.webp" alt="" draggable="false" loading="lazy"></span>`;
+  return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"><img class="lc" src="img/d${i}.webp" alt="" draggable="false"></span>`;
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
 function seatSize(n) {
@@ -369,13 +369,15 @@ function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[h
 const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
 function cardHTML(c, extra = '', seed) {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
-  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" loading="lazy" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
+  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>DOGS</div></div></div>';
 new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
 $('deco2').innerHTML = cardHTML('bomba', 'mini', Math.random());
+// só mexe no DOM quando o conteúdo muda (evita que as imagens pisquem a cada sincronização)
+function setHTML(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
 const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || st?.state?.names?.[uid] || '?';
 
 function show(id) {
@@ -529,8 +531,8 @@ function renderLobby() {
   show('s-espera');
   if (!['regras'].includes(modalKind)) closeModal();
   $('esp-codigo').innerHTML = st.code.split('').map(ch => `<div class="tile">${esc(ch)}</div>`).join('');
-  $('esp-lista').innerHTML = st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
-    + (st.players.length < 8 ? '<div class="espera">À espera de mais cães…</div>' : '');
+  setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}</div>`).join('')
+    + (st.players.length < 8 ? '<div class="espera">À espera de mais cães…</div>' : ''));
   $('esp-titulo').textContent = `${st.players.length} de 8`;
   const host = st.host === me, n = st.players.length;
   renderOptions(host, n);
@@ -589,7 +591,7 @@ function renderGame(prev) {
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  $('seats').innerHTML = players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join('');
+  setHTML($('seats'), players.map(p => `<div class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '✕'}</div></div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
@@ -604,7 +606,7 @@ function renderGame(prev) {
   if (prev?.state && (prev.state.deck_count ?? 0) > (s.deck_count ?? 0)) { const m = $('monte'); m.classList.remove('puxa'); void m.offsetWidth; m.classList.add('puxa'); }
 
   // registo: as 2 últimas linhas
-  $('log').innerHTML = (s.log || []).slice(-2).map(logLine).join('<br>');
+  setHTML($('log'), (s.log || []).slice(-2).map(logLine).join('<br>'));
 
   // estado
   let txt = '', cls = '';
@@ -686,7 +688,7 @@ function renderHand() {
   const gap = f >= 0 ? cw + 8 - step : 0;
   const x0 = (W - (cw + step * (n - 1) + gap)) / 2;
   const seen = {};
-  box.innerHTML = `<div class="n">A tua mão · ${n}${focusIdx >= 0 && !verOpen ? ' · toca outra vez para ver a carta' : ''}</div>` + hand.map((c, i) => {
+  setHTML(box, `<div class="n">A tua mão · ${n}${focusIdx >= 0 && !verOpen ? ' · toca outra vez para ver a carta' : ''}</div>` + hand.map((c, i) => {
     const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
     const sel = selIdx.includes(i);
     const up = sel ? -30 : i === focusIdx ? -18 : Math.abs(off) * 10;
@@ -694,7 +696,7 @@ function renderHand() {
     const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
     const sd = gseed() + ':m' + me + ':' + c + seen[c];
     return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step + (f >= 0 && i > f ? gap : 0)}px;transform:translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg);z-index:${i === focusIdx ? 60 : i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
-  }).join('');
+  }).join(''));
   renderVer();
 }
 function renderVer() {
@@ -707,7 +709,7 @@ function renderVer() {
   else if (c === 'osso') dica = 'Fica na mão: é usado sozinho quando precisares.';
   else if (c === 'nao') dica = 'Guarda-o para quando alguém jogar uma carta.';
   const k = curHand.slice(0, focusIdx + 1).filter(x => x === c).length;
-  v.innerHTML = `${cardHTML(c, '', gseed() + ':m' + me + ':' + c + k)}<div class="txt"><b>${esc(d.nome)}</b><p>${esc(d.txt)}</p>${dica ? `<small>${esc(dica)}</small>` : ''}</div><button class="x" aria-label="Fechar">✕</button>`;
+  setHTML(v, `${cardHTML(c, '', gseed() + ':m' + me + ':' + c + k)}<div class="txt"><b>${esc(d.nome)}</b><p>${esc(d.txt)}</p>${dica ? `<small>${esc(dica)}</small>` : ''}</div><button class="x" aria-label="Fechar">✕</button>`);
   v.classList.add('on');
   v.querySelector('.x').onclick = () => { verOpen = false; renderHand(); };
 }
