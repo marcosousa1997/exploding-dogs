@@ -331,7 +331,7 @@ const CARDS = {
   patinha: { nome: 'Pedir Patinha',     cor: '#9BE36D', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
   abanar:  { nome: 'Abanar o Canil',    cor: '#FFC23D', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
   farejar: { nome: 'Farejar',           cor: '#FF8FC1', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
-  nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela a jogada de outro jogador nos 6 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
+  nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela a jogada de outro jogador nos 8 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
   r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
   r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
   r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta ao acaso a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
@@ -444,7 +444,7 @@ function openRegras() {
       <div><b style="color:var(--papel)">1.</b> Na tua vez joga as cartas que quiseres (ou nenhuma) e acaba a tirar uma carta do monte.</div>
       <div><b style="color:var(--papel)">2.</b> Se tirares uma <b style="color:var(--tomate)">Bola Explosiva</b>, explodes… a não ser que tenhas um <b style="color:var(--menta)">Osso Desarmador</b>. Aí escondes a Bola de volta no monte.</div>
       <div><b style="color:var(--papel)">3.</b> As cartas de ação ajudam a fugir: saltar a vez, atacar, espreitar o monte, baralhar.</div>
-      <div><b style="color:var(--papel)">4.</b> Qualquer jogada pode levar um <b style="color:var(--lilas)">Ladrar Não</b> de outro jogador. Tens 6 segundos para ladrar de volta.</div>
+      <div><b style="color:var(--papel)">4.</b> Qualquer jogada pode levar um <b style="color:var(--lilas)">Ladrar Não</b> de outro jogador. Tens 8 segundos para ladrar de volta.</div>
       <div><b style="color:var(--papel)">5.</b> Pares de raças iguais roubam uma carta; trios pedem uma carta pelo nome.</div>
       <div><b style="color:var(--papel)">6.</b> O último cão de pé ganha.</div>
     </div>
@@ -796,7 +796,7 @@ function renderNao() {
     openModal('nao', `<div class="quem">${dog(pcol(actor), 52)}<div>${actionText(p.action)}</div></div>
       <div class="palco"><div class="${novo ? 'principal' : ''}" style="transform:rotate(-5deg)">${cardHTML(p.action.cards[0], 'big')}</div>${p.nopes ? `<div class="carimbo">${cardHTML('nao', 'mini')}</div>` : ''}</div>
       ${veredito}
-      <div class="contagem"><svg class="anel" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#3A3150" stroke-width="7"/><circle id="nao-arc" cx="32" cy="32" r="26" fill="none" stroke="#FFC23D" stroke-width="7" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="0" transform="rotate(-90 32 32)"/><text id="nao-s" x="32" y="41" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="26" fill="#FFF6E8">6</text></svg>
+      <div class="contagem"><svg class="anel" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#3A3150" stroke-width="7"/><circle id="nao-arc" cx="32" cy="32" r="26" fill="none" stroke="#FFC23D" stroke-width="7" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="0" transform="rotate(-90 32 32)"/><text id="nao-s" x="32" y="41" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="26" fill="#FFF6E8">8</text></svg>
         <div style="font-size:14px;line-height:1.45;color:var(--suave2)">${!alive ? 'Estás a ver.' : isLast ? 'À espera dos outros…' : hasNao ? `Tens <b style="color:var(--papel)">Ladrar Não</b>. ${p.nopes ? (cancel ? 'Se ladrares, a jogada volta a valer.' : 'Se ladrares, cancelas a jogada.') : 'Se ladrares, cancelas a jogada.'}` : 'Não tens nenhum Ladrar Não.'}</div></div>
       ${alive && !isLast ? `<button class="btn rosa" id="m-ladrar" ${hasNao ? '' : 'disabled'}>${BARK}LADRAR NÃO!</button>
         <button class="fantasma" id="m-passar" ${passed ? 'disabled' : ''}>${passed ? 'Deixaste passar' : 'Deixar passar'}</button>` : ''}`);
@@ -817,7 +817,7 @@ function tickNao() {
   const left = naoLeft();
   const el = $('nao-s'), arc = $('nao-arc');
   if (el) el.textContent = Math.max(0, Math.ceil(left / 1000));
-  if (arc) arc.setAttribute('stroke-dashoffset', 163 * (1 - Math.max(0, Math.min(1, left / 6000))));
+  if (arc) arc.setAttribute('stroke-dashoffset', 163 * (1 - Math.max(0, Math.min(1, left / 8000))));
   if (left <= 0 && resolveKey !== p.deadline) {
     resolveKey = p.deadline;
     setTimeout(async () => { try { await rpc('ed_resolver', { p_code: room }); } catch {} refresh(); }, Math.random() * 400);
