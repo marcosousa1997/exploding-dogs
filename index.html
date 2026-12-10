@@ -328,15 +328,20 @@ function dog(col, size = 44, dead = false) {
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
 function avatar(p, size = 40) { return dog(pcol(p), size, p && p.alive === false && st?.phase !== 'lobby'); }
-function cardHTML(c, extra = '') {
+// variantes de desenho (cada Bola / Osso pode ter um cartoon diferente)
+const VARS = { bomba: ['bomba', 'bomba2', 'bomba3', 'bomba4', 'bomba5'], osso: ['osso'] };
+function hashStr(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[hashStr(seed) % L.length] : c; }
+const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
+function cardHTML(c, extra = '', seed) {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
-  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${c}.webp" alt="" loading="lazy" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
+  return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" loading="lazy" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div></div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>DOGS</div></div></div>';
 new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
-$('deco2').innerHTML = cardHTML('bomba', 'mini');
+$('deco2').innerHTML = cardHTML('bomba', 'mini', Math.random());
 const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || st?.state?.names?.[uid] || '?';
 
 function show(id) {
@@ -555,7 +560,7 @@ function renderGame(prev) {
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
   const dKey = (s.discard_count ?? 0) + '|' + (s.discard_top || '');
-  $('discard').innerHTML = s.discard_top ? cardHTML(s.discard_top) : '<div class="vazio">descarte</div>';
+  $('discard').innerHTML = s.discard_top ? cardHTML(s.discard_top, '', gseed() + ':d' + (s.discard_count ?? 0)) : '<div class="vazio">descarte</div>';
   if (lastDiscard !== null && dKey !== lastDiscard && s.discard_top) { const d = $('discard'); d.classList.remove('pousa'); void d.offsetWidth; d.classList.add('pousa'); }
   lastDiscard = dKey;
   if (prev?.state && (prev.state.deck_count ?? 0) > (s.deck_count ?? 0)) { const m = $('monte'); m.classList.remove('puxa'); void m.offsetWidth; m.classList.add('puxa'); }
@@ -622,7 +627,8 @@ function renderHand() {
     const up = sel ? -30 : Math.abs(off) * 10;
     seen[c] = (seen[c] || 0) + 1;
     const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
-    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step}px;transform:translateY(${up}px) rotate(${off * 9}deg);z-index:${i}">${cardHTML(c, sel ? 'sel' : '')}</button>`;
+    const sd = gseed() + ':m' + me + ':' + c + seen[c];
+    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step}px;transform:translateY(${up}px) rotate(${off * 9}deg);z-index:${i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
   }).join('');
 }
 window.addEventListener('resize', () => { if (st && st.phase === 'jogo') renderHand(); });
@@ -790,13 +796,13 @@ function chooseTarget(title, cb) {
   $('m-cancel').onclick = closeModal;
 }
 function showPeek(cards) {
-  openModal('peek', `<h2>O teu nariz farejou…</h2><p class="muted" style="margin:0">A primeira é a carta de cima. Só tu as vês.</p><div class="cards">${cards.length ? cards.map((c, i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;animation:entra .4s cubic-bezier(.2,1.4,.4,1) both ${i * .12}s"><span class="rot">${i + 1}.ª</span>${cardHTML(c, 'mini')}</div>`).join('') : '<p>O monte está vazio.</p>'}</div><button class="btn" id="m-ok">Fechar</button>`);
+  openModal('peek', `<h2>O teu nariz farejou…</h2><p class="muted" style="margin:0">A primeira é a carta de cima. Só tu as vês.</p><div class="cards">${cards.length ? cards.map((c, i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;animation:entra .4s cubic-bezier(.2,1.4,.4,1) both ${i * .12}s"><span class="rot">${i + 1}.ª</span>${cardHTML(c, 'mini', gseed() + ':p' + (st?.state?.deck_count ?? 0) + i)}</div>`).join('') : '<p>O monte está vazio.</p>'}</div><button class="btn" id="m-ok">Fechar</button>`);
   $('m-ok').onclick = closeModal;
 }
 function openDefuse() {
   if (modalKind === 'defuse' || st?.state?.pending?.type !== 'osso') return;
   const n = st.state.deck_count ?? 0;
-  openModal('defuse', `<div style="display:flex;align-items:center;gap:14px">${cardHTML('osso', 'mini')}<div><h2>Ufa! Salvaste-te.</h2><p class="muted" style="margin:6px 0 0">Esconde a Bola no monte. Ninguém vê onde.</p></div></div>
+  openModal('defuse', `<div style="display:flex;align-items:center;gap:14px">${cardHTML('bomba', 'mini', gseed() + ':b' + (st?.state?.st_desarmes ?? 0))}<div><h2>Ufa! Salvaste-te.</h2><p class="muted" style="margin:6px 0 0">Esconde a Bola no monte. Ninguém vê onde.</p></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button class="btn cinza" data-p="0" style="font-size:16px">No topo</button>
       <button class="btn cinza" data-p="${n}" style="font-size:16px">No fundo</button>
