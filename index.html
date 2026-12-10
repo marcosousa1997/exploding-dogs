@@ -265,7 +265,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 34</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 35</div>
   </div>
 </section>
 
@@ -620,6 +620,7 @@ $('bt-hist').onclick = () => {
 function tuLinha(l) {
   const eu = st?.players.find(p => p.uid === me)?.name;
   if (!eu || !l) return l;
+  if (!(+st?.settings?.tempo > 0)) l = l.replace('tempo esgotado', 'o anfitrião avançou');
   const E = eu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), R = x => new RegExp(x.replace('EU', E));
   let t = l.replace(R('roubou uma carta a EU'), 'roubou-te uma carta').replace(R('deu uma carta a EU'), 'deu-te uma carta')
     .replace(R('jogou Pedir Patinha a EU'), 'pediu-te patinha').replace(R('pediu patinha a EU'), 'pediu-te patinha')
