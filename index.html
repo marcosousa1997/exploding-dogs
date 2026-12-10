@@ -50,7 +50,7 @@
   /* entrada */
   .logo { display: flex; flex-direction: column; gap: 8px; position: relative; }
   .medalha { width: 104px; height: 104px; border-radius: 50%; background: #fff; border: 4px solid var(--papel); box-shadow: 0 0 0 4px var(--tinta), 0 8px 0 4px var(--tinta); overflow: hidden; display: grid; place-items: center; animation: baloica 3s ease-in-out infinite; }
-  .medalha img { width: 122%; height: 122%; object-fit: contain; }
+  .medalha img { width: 112%; height: 112%; object-fit: contain; }
   @keyframes baloica { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-3px); } }
   .marca { margin: 10px 0 0; font-family: var(--tit); font-weight: 800; font-size: 56px; line-height: .86; letter-spacing: -1px; text-shadow: 0 5px 0 var(--tomate); }
   .deco { position: absolute; pointer-events: none; }
@@ -193,7 +193,7 @@
   .verso { width: 100px; height: 140px; border-radius: 12px; border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); background: var(--tinta); padding: 4px; }
   .verso .in { height: 100%; border-radius: 8px; border: 2px solid var(--papel); background: repeating-linear-gradient(45deg, #2B2238 0 7px, #251D31 7px 14px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   .verso .md { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 2px solid var(--papel); box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; display: grid; place-items: center; }
-  .verso .md img { width: 120%; height: 120%; object-fit: contain; }
+  .verso .md img { width: 112%; height: 112%; object-fit: contain; }
   .verso .t { font: 800 9px/0.95 var(--tit); color: var(--papel); text-align: center; letter-spacing: .03em; }
 
   /* folhas (modais) */
@@ -268,7 +268,7 @@
   <div class="deco" style="top: -10px; right: -34px; transform: rotate(16deg)" id="deco1"></div>
   <div class="deco" style="top: 14px; right: 74px; transform: rotate(-10deg)" id="deco2"></div>
   <div class="logo">
-    <div class="medalha"><img src="img/bomba.webp" alt=""></div>
+    <div class="medalha"><img src="img/logo.webp" alt=""></div>
     <h1 class="marca">EXPLODING<br>PUPPIES</h1>
     <p class="muted" style="margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: var(--suave2)">Não tires a Bola Explosiva.<br>O último cão de pé ganha.</p>
   </div>
@@ -286,7 +286,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 37</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 38</div>
   </div>
 </section>
 
@@ -417,7 +417,7 @@ function cardHTML(c, extra = '', seed, mais = '') {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
   return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
-const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/bomba.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
+const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
 new Image().src = 'img/explodido.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
