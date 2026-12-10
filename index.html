@@ -286,7 +286,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 36</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 37</div>
   </div>
 </section>
 
@@ -843,7 +843,7 @@ function renderHand() {
 }
 let zoomKey = null, zoomDescarte = false, chegada = null;
 // ---------- animações de mesa ----------
-const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calmo = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch {} }
 const avDe = uid => document.querySelector(`#seats .seat[data-u="${uid}"] .av`);
@@ -860,7 +860,8 @@ async function voar(o) {
   const mid = { left: (o.de.left + o.para.left) / 2, top: Math.min(o.de.top, o.para.top) - (o.arco ?? 40), width: (o.de.width + o.para.width) / 2, height: (o.de.height + o.para.height) / 2 };
   const k = [{ transform: tf(o.de, s0, `rotate(${o.r0 || 0}deg)`) }, { transform: tf(mid, (s0 + s1) / 2, `rotate(${((o.r0 || 0) + (o.r1 || 0)) / 2}deg) rotateY(${o.virar ? 90 : 0}deg)`), offset: .5 }, { transform: tf(o.para, s1, `rotate(${o.r1 || 0}deg)`), opacity: o.some ? 0 : 1 }];
   if (o.virar) setTimeout(() => { el.innerHTML = cardHTML(o.c, '', o.seed); }, dur / 2);
-  await el.animate(k, { duration: dur, easing: 'cubic-bezier(.35,.9,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+  const an = el.animate(k, { duration: dur, easing: 'cubic-bezier(.35,.9,.4,1)', fill: 'forwards' });
+  await Promise.race([an.finished.catch(() => {}), esperar(dur + 400)]);
   if (o.fica) await esperar(o.fica);
   el.remove();
 }
@@ -872,6 +873,7 @@ async function animarTirar(c, slot) {
   if (calmo()) return;
   const monte = $('monte').getBoundingClientRect(), centro = rectCentro(1.9);
   slot.style.visibility = 'hidden'; slot.classList.remove('nova');
+  setTimeout(() => { slot.style.visibility = ''; }, 3000);
   await voar({ de: monte, para: centro, c, virar: true, dur: 560, fica: 420, arco: 10 });
   await voar({ de: centro, para: slot.querySelector('.gcard').getBoundingClientRect(), c, dur: 380, arco: 0 });
   slot.style.visibility = '';
