@@ -1,5 +1,5 @@
 // Service worker simples: rede primeiro, cache como reserva
-const CACHE = 'ed-v62';
+const CACHE = 'ed-v63';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './img/logo2.webp', './img/c0.webp', './img/c1.webp', './img/c2.webp', './img/c3.webp', './img/c4.webp', './img/c5.webp', './img/d0.webp', './img/d1.webp', './img/d2.webp', './img/d3.webp', './img/d4.webp', './img/d5.webp', './img/c6.webp', './img/c7.webp', './img/c8.webp', './img/c9.webp', './img/d6.webp', './img/d7.webp', './img/d8.webp', './img/d9.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
