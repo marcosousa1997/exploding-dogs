@@ -309,7 +309,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 56</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 57</div>
   </div>
 </section>
 
@@ -443,7 +443,7 @@ function cardHTML(c, extra = '', seed, mais = '') {
   return `<div class="gcard ${extra}" data-c="${c}" style="background:${d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo2.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
-new Image().src = 'img/explodido.webp';
+new Image().src = 'img/explodido.webp'; new Image().src = 'img/ufa.webp';
 document.querySelectorAll('#monte .vc').forEach(v => v.innerHTML = VERSO);
 $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="transform:scale(1.1)"');
 $('deco2').innerHTML = cardHTML('bomba', 'mini', Math.random());
@@ -1454,7 +1454,7 @@ function showBoom(bm) {
   b.className = 'boom' + (salvo ? ' salvo' : '');
   b.innerHTML = `<svg class="raio" viewBox="0 0 400 400" aria-hidden="true"><polygon points="${starPts(200, 200, 200, 120, 14)}" fill="${salvo ? '#9BE36D' : '#FFC23D'}" stroke="#1B1524" stroke-width="6" stroke-linejoin="round"/><polygon points="${starPts(200, 200, 130, 82, 12)}" fill="#FFF6E8" stroke="#1B1524" stroke-width="5" stroke-linejoin="round"/></svg>
     ${bits}
-    <div class="bola expl"><img src="img/${salvo ? arte('osso', gseed() + ':u' + (st?.state?.st_desarmes ?? 0)) : 'explodido'}.webp" alt=""></div>
+    <div class="bola expl"><img src="img/${salvo ? 'ufa' : 'explodido'}.webp" alt=""></div>
     <div class="bum">${salvo ? 'UFA!' : 'BUM!'}</div>
     <div class="cartao"><div style="display:flex;align-items:center;gap:10px;justify-content:center">${dog(pcol(p), 60, !salvo)}<b>${bm.who === me ? (salvo ? 'Desarmaste a Bola!' : 'Explodiste!') : (salvo ? `${esc(quem)} desarmou a Bola!` : `${esc(quem)} explodiu!`)}</b></div>
       <span>${salvo ? 'Um Osso Desarmador salvou o dia. A Bola volta para o monte, escondida.' : `Sem Osso, não há salvação. ${st.phase === 'fim' ? 'Acabou a partida.' : `Restam ${vivos} cães na mesa.`}`}</span></div>
