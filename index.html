@@ -179,7 +179,7 @@
 
   /* cartas */
   .gcard { flex: none; width: 100px; height: 140px; border-radius: 12px; padding: 4px; display: flex; flex-direction: column; color: var(--tinta); border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); cursor: pointer; user-select: none; font-family: var(--tit); transition: box-shadow .2s; }
-  .gcard .pn { flex: 1; background: url(img/aguarela0.webp) center / 100% 100% no-repeat, #fff; background-color: inherit; border-radius: 8px; border: 2px solid var(--tinta); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+  .gcard .pn { flex: 1; background: url(img/aguarela0.webp) center / 100% 100% no-repeat, #fff; background-color: var(--f); border-radius: 8px; border: 2px solid var(--tinta); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
   .gcard .tg { font-size: 8px; font-weight: 800; letter-spacing: .08em; padding: 4px 6px 0; display: flex; justify-content: space-between; }
   .gcard .ar { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 2px; }
   .gcard .ar img { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply; }
@@ -310,7 +310,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 64</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 65</div>
   </div>
 </section>
 
@@ -397,22 +397,21 @@ const COLORS = ['#FFC23D', '#7ED6DF', '#FF8FC1', '#9BE36D', '#A08CFF', '#FF8A3D'
 const N_CAES = 10;
 const CARDS = {
   bomba:   { nome: 'Bola Explosiva',    cor: '#FF5A36', txt: 'Se a tirares do monte, explodes e sais do jogo, a não ser que tenhas um Osso Desarmador.' },
-  osso:    { nome: 'Osso Desarmador',   cor: '#2EC4B6', txt: 'Usa-se sozinho quando tiras uma Bola Explosiva: salvas-te e escondes a Bola onde quiseres no monte.' },
-  ataque:  { nome: 'Ataque da Matilha', cor: '#FF8A3D', txt: 'Acabas a tua vez sem tirar carta. O jogador seguinte tem de jogar 2 turnos seguidos.' },
-  passeio: { nome: 'Passeio',           cor: '#6FB7FF', txt: 'Acabas um turno sem tirar carta. Se estiveres a sofrer um Ataque, só acaba um dos turnos.' },
-  patinha: { nome: 'Pedir Patinha',     cor: '#9BE36D', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
-  abanar:  { nome: 'Abanar o Canil',    cor: '#FFC23D', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
-  farejar: { nome: 'Farejar',           cor: '#FF8FC1', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
-  nao:     { nome: 'Ladrar Não',        cor: '#A08CFF', txt: 'Cancela a jogada de outro jogador nos 8 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
-  r1: { nome: 'Salsicha Comprido', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r2: { nome: 'Cão Despenteado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r3: { nome: 'Cão de Óculos',     cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r4: { nome: 'Bulldog Rabugento', cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
-  r5: { nome: 'Galgo Apressado',   cor: '#D9B98C', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  osso:    { nome: 'Osso Desarmador',   cor: '#8DD64A', txt: 'Usa-se sozinho quando tiras uma Bola Explosiva: salvas-te e escondes a Bola onde quiseres no monte.' },
+  ataque:  { nome: 'Ataque da Matilha', cor: '#E9A11B', txt: 'Acabas a tua vez sem tirar carta. O jogador seguinte tem de jogar 2 turnos seguidos.' },
+  passeio: { nome: 'Passeio',           cor: '#4DA3FF', txt: 'Acabas um turno sem tirar carta. Se estiveres a sofrer um Ataque, só acaba um dos turnos.' },
+  patinha: { nome: 'Pedir Patinha',     cor: '#2B2B2E', fundo: '#B4B4BA', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
+  abanar:  { nome: 'Abanar o Canil',    cor: '#E2CDA8', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
+  farejar: { nome: 'Farejar',           cor: '#FF3D8F', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
+  nao:     { nome: 'Ladrar Não',        cor: '#E53935', txt: 'Cancela a jogada de outro jogador nos 8 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
+  r1: { nome: 'Salsicha Comprido', cor: '#E6E6E6', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r2: { nome: 'Cão Despenteado',   cor: '#E6E6E6', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r3: { nome: 'Cão de Óculos',     cor: '#E6E6E6', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r4: { nome: 'Bulldog Rabugento', cor: '#E6E6E6', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
+  r5: { nome: 'Galgo Apressado',   cor: '#E6E6E6', txt: 'Sozinha não faz nada. Junta 2 iguais para roubar uma carta às cegas a um jogador, ou 3 iguais para pedires a carta que quiseres.' },
 };
 const TAGS = { bomba: 'PERIGO', osso: 'DEFESA', nao: 'REAÇÃO', r1: 'RAÇA', r2: 'RAÇA', r3: 'RAÇA', r4: 'RAÇA', r5: 'RAÇA' };
 const BREEDS = ['r1', 'r2', 'r3', 'r4', 'r5'];
-const CATCOR = { PERIGO: '#FF5A36', DEFESA: '#2EC4B6', 'REAÇÃO': '#A08CFF', 'AÇÃO': '#FFC23D', 'RAÇA': '#6FB7FF' };
 const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao', 'r1', 'r2', 'r3', 'r4', 'r5', 'bomba'];
 
 const $ = id => document.getElementById(id);
@@ -442,8 +441,8 @@ const NOVA = { patinha: 'patinha2', r1: 'r1b', ataque: 'ataque2', r5: 'r5b', r3:
 function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[hashStr(seed) % L.length] : (NOVA[c] || c); }
 const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
 function cardHTML(c, extra = '', seed, mais = '') {
-  const d = CARDS[c] || { nome: c };
-  return `<div class="gcard w${hashStr(c) % 3} ${extra}" data-c="${c}" style="background:${CATCOR[TAGS[c] || 'AÇÃO'] || '#ccc'}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
+  const d = CARDS[c] || { nome: c, cor: '#ccc' };
+  return `<div class="gcard w${hashStr(c) % 3} ${extra}" data-c="${c}" style="background:${d.cor};--f:${d.fundo || d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo2.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
 new Image().src = 'img/explodido.webp'; new Image().src = 'img/ufa.webp';
