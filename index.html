@@ -133,7 +133,7 @@
   .seat.dead { opacity: .85; } .seat.dead .nm { opacity: .6; } .seat.dead .bd { background: #3A2232; font-size: 13px; }
   .mesa { background: var(--painel); border: 3px solid var(--tinta); border-radius: 120px / 60px; padding: 22px 0 18px; display: flex; justify-content: center; align-items: center; gap: 38px; position: relative; flex: none; }
   .monte { position: relative; width: 100px; height: 140px; }
-  .monte .vc { position: absolute; }
+  .monte .vc { position: absolute; width: 100px; height: 140px; border-radius: 12px; }
   .monte .vc:nth-child(1) { left: 0; top: 0; } .monte .vc:nth-child(2) { left: 3px; top: -3px; } .monte .vc:nth-child(3) { left: 6px; top: -6px; }
   .monte .cnt { position: absolute; right: -12px; top: -20px; background: var(--tomate); color: var(--papel); border: 3px solid var(--tinta); border-radius: 999px; padding: 1px 10px; font: 800 16px var(--tit); z-index: 2; }
   .monte.puxa .vc:nth-child(3) { animation: puxa .35s ease-in; }
@@ -289,7 +289,7 @@
   @keyframes bum { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.15) rotate(-3deg); opacity: 1; } to { transform: scale(1) rotate(-5deg); } }
   .boom .cartao { position: relative; margin-top: 26px; background: var(--papel); border: 3px solid var(--tinta); border-radius: 22px; box-shadow: 0 6px 0 var(--tinta); padding: 16px 20px; max-width: 320px; animation: entra .4s cubic-bezier(.2,1.4,.4,1) both .35s; }
   .boom .cartao b { display: block; font: 800 22px/1.1 var(--tit); text-align: left; }
-  .boom .cartao span { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px dashed #E4DCCD; font-size: 14px; line-height: 1.4; color: #4A4258; }
+  .boom .cartao > span { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px dashed #E4DCCD; font-size: 14px; line-height: 1.4; color: #4A4258; }
   .boom .toque { position: relative; margin-top: 18px; font-size: 13px; font-weight: 700; opacity: .7; }
   .bit { position: absolute; border: 2px solid var(--tinta); animation: voa 1.2s ease-out both; }
   @keyframes voa { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
@@ -342,7 +342,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div class="rodape">versão <span id="versao">77</span> · <button id="bt-priv">Privacidade</button> · <button id="bt-rep">Reportar problema</button></div>
+    <div class="rodape">versão <span id="versao">78</span> · <button id="bt-priv">Privacidade</button> · <button id="bt-rep">Reportar problema</button></div>
   </div>
 </section>
 
@@ -449,7 +449,7 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const VERSAO = 77;
+const VERSAO = 78;
 // Versão nova: nunca recarrega a meio de uma partida; aplica-se no ecrã inicial ou na sala de espera.
 let versaoNova = 0;
 async function verVersao() {
@@ -1123,6 +1123,7 @@ function renderHand() {
   const hand = [...(st.hand || [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   if (hand.join() !== handKey) { focusIdx = -1; verOpen = false; }
   if (hand.join() !== handKey || !myTurn()) selIdx = [];
+  else if (!selIdx.length && focusIdx >= 0) selIdx = [focusIdx]; // levantada fora da vez: fica escolhida quando chega a tua vez
   const changed = hand.join() !== handKey;
   handKey = hand.join(); curHand = hand;
   // cartas novas (para animar a chegada)
@@ -1155,7 +1156,7 @@ function renderHand() {
     el.classList.toggle('nova', !!isNew && !antes[k]);
     el.style.left = (x0 + i * step + (f >= 0 && i > f ? gap : 0)) + 'px';
     el.style.transform = `translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg)`;
-    el.style.zIndex = i === focusIdx ? 60 : i;
+    el.style.zIndex = i === focusIdx ? 60 : sel ? 40 + i : i;
     el.querySelector('.gcard')?.classList.toggle('sel', sel);
   });
   // as cartas deslizam para o novo sítio em vez de saltarem
@@ -1391,7 +1392,7 @@ function tocarCarta(i) {
   const c = curHand[i]; if (c === undefined) return;
   sfx('clique');
   // 1.º toque: seleciona (a carta fica toda à vista); 2.º toque: mostra os detalhes; 3.º toque: larga
-  if (i === focusIdx && !verOpen) { verOpen = true; renderHand(); return; }
+  if (i === focusIdx && !verOpen && (!myTurn() || selIdx.includes(i))) { verOpen = true; renderHand(); return; }
   // dica só nas primeiras vezes (fica guardado no telemóvel)
   if (focusIdx !== i) { let n = 0; try { n = +localStorage.getItem('ed_dica_zoom') || 0; } catch {} if (n < 3) { toast('Toca outra vez na carta para a ampliar. Toca fora para largar.', 2600); try { localStorage.setItem('ed_dica_zoom', n + 1); } catch {} } }
   verOpen = false;
