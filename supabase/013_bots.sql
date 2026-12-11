@@ -92,3 +92,15 @@ begin
     end if;
   end loop;
 end $$;
+
+-- se só ficarem bots na sala, a sala é apagada
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.ed_sair(text)'::regprocedure);
+  d := replace(d, 'where room_code = p_code order by is_bot, joined_at limit 1', 'where room_code = p_code and not is_bot order by joined_at limit 1');
+  execute d;
+  d := pg_get_functiondef('public.ed_desistir(text)'::regprocedure);
+  d := replace(d, 'if not exists (select 1 from public.ed_jogadores where room_code = p_code) then', 'if not exists (select 1 from public.ed_jogadores where room_code = p_code and not is_bot) then');
+  execute d;
+end $$;
