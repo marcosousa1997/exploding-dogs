@@ -61,14 +61,18 @@
 
   /* entrada */
   .logo { display: flex; flex-direction: column; gap: 8px; position: relative; }
-  .medalha { position: relative; z-index: 0; width: 215px; height: 215px; margin: -14px 0 -82px -30px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); display: grid; place-items: center; animation: baloica 3s ease-in-out infinite; }
+  .medalha { position: relative; z-index: 0; width: 190px; height: 190px; margin: -14px 0 -72px -26px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); display: grid; place-items: center; animation: baloica 3s ease-in-out infinite; }
   .medalha img { width: 100%; height: 100%; object-fit: contain; }
   @keyframes baloica { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-3px); } }
-  .marca { position: relative; z-index: 1; margin: 10px 0 0; font-family: var(--tit); font-weight: 800; font-size: 56px; line-height: .86; letter-spacing: -1px; text-shadow: 0 5px 0 var(--tomate); }
+  .marca { position: relative; z-index: 1; margin: 10px 0 0; font-family: var(--tit); font-weight: 800; font-size: 52px; line-height: .86; letter-spacing: -1px; text-shadow: 0 5px 0 var(--tomate); }
   .deco { position: absolute; pointer-events: none; }
   .caes { display: flex; justify-content: space-between; gap: 4px; }
-  #cores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 4px; justify-items: center; }
-  #cores button { width: 64px; height: 64px; }
+  #cores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; justify-items: center; }
+  #cores button { width: 56px; height: 56px; }
+  #s-entrada .painel { gap: 10px !important; padding: 14px 16px; }
+  #err-entrada:empty { display: none; }
+  @media (max-height: 880px) { .medalha { width: 170px; height: 170px; margin: -14px 0 -66px -24px; } .marca { font-size: 48px; } #cores button { width: 48px; height: 48px; } #s-entrada { gap: 10px !important; } #s-entrada > .logo p { font-size: 14px !important; margin-top: 0 !important; } #s-entrada .painel { padding: 12px 14px; } }
+  @media (max-height: 700px) { .medalha { width: 140px; height: 140px; margin: -14px 0 -54px -20px; } .marca { font-size: 42px; } #s-entrada > .logo p { font-size: 14px !important; } }
   .caes button { width: 50px; height: 50px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: transparent; border: 3px solid transparent; transition: transform .15s; }
   .caes.troca { justify-content: center; flex-wrap: wrap; gap: 6px; }
   .caes.troca { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: 6px 10px; } .caes.troca button { width: 42px; height: 42px; border-width: 2px; }
@@ -288,7 +292,7 @@
 <body>
 
 <!-- ENTRADA -->
-<section class="screen on" id="s-entrada" style="gap: 20px; overflow: hidden">
+<section class="screen on" id="s-entrada" style="gap: 14px; overflow-x: clip">
   <div class="deco" style="top: -10px; right: -34px; transform: rotate(16deg)" id="deco1"></div>
   <div class="deco" style="top: 14px; right: 74px; transform: rotate(-10deg)" id="deco2"></div>
   <div class="logo">
@@ -310,7 +314,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 66</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 67</div>
   </div>
 </section>
 
