@@ -314,7 +314,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 74</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 75</div>
   </div>
 </section>
 
@@ -455,6 +455,24 @@ $('deco1').innerHTML = VERSO.replace('class="verso"', 'class="verso" style="tran
 $('deco2').innerHTML = cardHTML('bomba', 'mini', Math.random());
 // só mexe no DOM quando o conteúdo muda (evita que as imagens pisquem a cada sincronização)
 function setHTML(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+// Lista com chave: só troca o elemento cujo HTML mudou e reaproveita os outros (as imagens não recarregam, logo não piscam).
+function keyed(box, items) {
+  const old = new Map([...box.children].filter(e => e.dataset.key).map(e => [e.dataset.key, e]));
+  const t = document.createElement('template');
+  items.forEach(({ k, html }, i) => {
+    let el = old.get(k);
+    if (!el || el._h !== html) {
+      t.innerHTML = html.trim(); const n = t.content.firstElementChild;
+      n.dataset.key = k; n._h = html;
+      if (el) el.replaceWith(n);
+      el = n;
+    }
+    old.delete(k);
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+  old.forEach(e => e.remove());
+  [...box.children].forEach(e => { if (!e.dataset.key) e.remove(); });
+}
 const pname = uid => (st?.players.find(p => p.uid === uid)?.name) || st?.state?.names?.[uid] || '?';
 
 function show(id) {
@@ -892,7 +910,14 @@ function renderGame(prev) {
   const s = st.state, cur = curUid();
   $('jogo-codigo').textContent = st.code;
   const players = [...st.players].filter(p => p.seat !== null).sort((a, b) => a.seat - b.seat);
-  setHTML($('seats'), players.map(p => `<div data-u="${p.uid}" class="seat ${p.uid === cur && st.phase === 'jogo' ? 'turn' : ''} ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd">${p.alive ? p.cards : '💀'}</div>${p.uid === cur && st.phase === 'jogo' && s.turns > 1 ? `<div class="xn">×${s.turns}</div>` : ''}${p.bot ? '<div class="botinho">BOT</div>' : ''}</div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>`).join(''));
+  keyed($('seats'), players.map(p => ({ k: p.uid, html: `<div data-u="${p.uid}" class="seat ${p.alive ? '' : 'dead'}"><div class="av">${avatar(p, seatSize(players.length))}<div class="bd"></div><div class="xn" hidden></div>${p.bot ? '<div class="botinho">BOT</div>' : ''}</div><div class="nm">${esc(p.name)}${p.uid === me ? ' (tu)' : ''}</div></div>` })));
+  players.forEach(p => {
+    const el = $('seats').querySelector(`.seat[data-u="${p.uid}"]`); if (!el) return;
+    const vez = p.uid === cur && st.phase === 'jogo';
+    el.classList.toggle('turn', vez);
+    const bd = el.querySelector('.bd'), t = p.alive ? String(p.cards) : '💀'; if (bd.textContent !== t) bd.textContent = t;
+    const xn = el.querySelector('.xn'), mostra = vez && s.turns > 1; xn.hidden = !mostra; if (mostra) xn.textContent = '×' + s.turns;
+  });
 
   // monte e descarte
   $('deck-n').textContent = s.deck_count ?? 0;
@@ -1003,15 +1028,26 @@ function renderHand() {
   const x0 = (W - (cw + step * (n - 1) + gap)) / 2;
   const seen = {};
   const antes = {}; box.querySelectorAll('.slot').forEach(el => antes[el.dataset.k] = el.getBoundingClientRect());
-  setHTML(box, `<div class="n">A tua mão · ${n}</div>` + hand.map((c, i) => {
-    const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
-    const sel = selIdx.includes(i);
-    const up = sel ? -30 : i === focusIdx ? -18 : Math.abs(off) * 10;
+  // a mão reaproveita as cartas que já lá estão: só mexe na posição, nunca redesenha a imagem (não pisca ao tocar)
+  const info = [];
+  keyed(box, [{ k: '_n', html: '<div class="n"></div>' }].concat(hand.map((c, i) => {
     seen[c] = (seen[c] || 0) + 1;
-    const isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
-    const sd = gseed() + ':m' + me + ':' + c + seen[c];
-    return `<button class="slot ${isNew ? 'nova' : ''}" data-i="${i}" data-c="${c}" data-k="${c}${seen[c]}" aria-label="${esc(CARDS[c]?.nome || c)}" style="left:${x0 + i * step + (f >= 0 && i > f ? gap : 0)}px;transform:translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg);z-index:${i === focusIdx ? 60 : i}">${cardHTML(c, sel ? 'sel' : '', sd)}</button>`;
-  }).join(''));
+    const k = c + seen[c], isNew = fresh[c] && seen[c] > (cnt[c] - fresh[c]);
+    info.push({ i, c, k, isNew });
+    return { k, html: `<button class="slot" data-c="${c}" data-k="${k}" aria-label="${esc(CARDS[c]?.nome || c)}">${cardHTML(c, '', gseed() + ':m' + me + ':' + k)}</button>` };
+  })));
+  box.firstElementChild.textContent = `A tua mão · ${n}`;
+  info.forEach(({ i, k, isNew }) => {
+    const el = box.querySelector(`.slot[data-k="${k}"]`); if (!el) return;
+    const off = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
+    const sel = selIdx.includes(i), up = sel ? -30 : i === focusIdx ? -18 : Math.abs(off) * 10;
+    el.dataset.i = i;
+    el.classList.toggle('nova', !!isNew && !antes[k]);
+    el.style.left = (x0 + i * step + (f >= 0 && i > f ? gap : 0)) + 'px';
+    el.style.transform = `translateY(${up}px) rotate(${i === focusIdx ? 0 : off * 9}deg)`;
+    el.style.zIndex = i === focusIdx ? 60 : i;
+    el.querySelector('.gcard')?.classList.toggle('sel', sel);
+  });
   // as cartas deslizam para o novo sítio em vez de saltarem
   if (!calmo()) box.querySelectorAll('.slot').forEach(el => {
     const a = antes[el.dataset.k]; if (!a || el.classList.contains('nova')) return;
