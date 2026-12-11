@@ -310,7 +310,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 65</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 66</div>
   </div>
 </section>
 
@@ -396,11 +396,11 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 const COLORS = ['#FFC23D', '#7ED6DF', '#FF8FC1', '#9BE36D', '#A08CFF', '#FF8A3D', '#6FB7FF', '#E9E2D4', '#E07B5F', '#C9B458'];
 const N_CAES = 10;
 const CARDS = {
-  bomba:   { nome: 'Bola Explosiva',    cor: '#FF5A36', txt: 'Se a tirares do monte, explodes e sais do jogo, a não ser que tenhas um Osso Desarmador.' },
+  bomba:   { nome: 'Bola Explosiva',    cor: 'radial-gradient(circle at 88% 6%, #FFE08A 0, #FF8A1F 9%, #E2530F 20%, #1B1524 42%)', fundo: '#FF9A3C', borda: '#FF8A1F', txt: 'Se a tirares do monte, explodes e sais do jogo, a não ser que tenhas um Osso Desarmador.' },
   osso:    { nome: 'Osso Desarmador',   cor: '#8DD64A', txt: 'Usa-se sozinho quando tiras uma Bola Explosiva: salvas-te e escondes a Bola onde quiseres no monte.' },
   ataque:  { nome: 'Ataque da Matilha', cor: '#E9A11B', txt: 'Acabas a tua vez sem tirar carta. O jogador seguinte tem de jogar 2 turnos seguidos.' },
   passeio: { nome: 'Passeio',           cor: '#4DA3FF', txt: 'Acabas um turno sem tirar carta. Se estiveres a sofrer um Ataque, só acaba um dos turnos.' },
-  patinha: { nome: 'Pedir Patinha',     cor: '#2B2B2E', fundo: '#B4B4BA', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
+  patinha: { nome: 'Pedir Patinha',     cor: '#2B2B2E', fundo: '#B4B4BA', borda: '#6A6672', txt: 'Escolhe um jogador: ele tem de te dar uma carta, à escolha dele.' },
   abanar:  { nome: 'Abanar o Canil',    cor: '#E2CDA8', txt: 'Baralha o monte. Ótimo quando desconfias que a Bola está lá em cima.' },
   farejar: { nome: 'Farejar',           cor: '#FF3D8F', txt: 'Vês em segredo as 3 cartas de cima do monte, por ordem.' },
   nao:     { nome: 'Ladrar Não',        cor: '#E53935', txt: 'Cancela a jogada de outro jogador nos 8 segundos depois de ela ser feita. Um Não pode ser cancelado por outro Não. Não serve contra a Bola nem o Osso.' },
@@ -442,7 +442,7 @@ function arte(c, seed) { const L = VARS[c]; return L && seed !== undefined ? L[h
 const gseed = () => (room || '') + ':' + (st?.state?.game ?? 0);
 function cardHTML(c, extra = '', seed, mais = '') {
   const d = CARDS[c] || { nome: c, cor: '#ccc' };
-  return `<div class="gcard w${hashStr(c) % 3} ${extra}" data-c="${c}" style="background:${d.cor};--f:${d.fundo || d.cor}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
+  return `<div class="gcard w${hashStr(c) % 3} ${extra}" data-c="${c}" style="background:${d.cor};--f:${d.fundo || d.cor}${d.borda ? ';border-color:' + d.borda : ''}"><div class="pn"><div class="tg"><span>${TAGS[c] || 'AÇÃO'}</span></div><div class="ar"><img src="img/${arte(c, seed)}.webp" alt="" draggable="false">${c === 'nao' ? '<span class="no">NÃO!</span>' : ''}</div><div class="nm">${esc(d.nome)}</div>${mais}</div></div>`;
 }
 const VERSO = '<div class="verso"><div class="in"><div class="md"><img src="img/logo2.webp" alt=""></div><div class="t">EXPLODING<br>PUPPIES</div></div></div>';
 new Image().src = 'img/explodido.webp'; new Image().src = 'img/ufa.webp';
