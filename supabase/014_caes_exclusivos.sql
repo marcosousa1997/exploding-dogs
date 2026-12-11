@@ -1,0 +1,2 @@
+-- Cada cão só pode ter um dono por sala (ed_entrar dá o primeiro livre; ed_cor troca na sala de espera).
+-- (aplicado diretamente; ver o histórico do chat para o código completo de ed_entrar e ed_cor)
