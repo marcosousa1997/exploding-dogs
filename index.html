@@ -315,7 +315,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 68</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 69</div>
   </div>
 </section>
 
@@ -644,11 +644,12 @@ function renderOptions(host, n) {
   setHTML($('opcoes'), `<div style="font: 800 15px var(--tit)">Regras da sala${host ? '' : ' <span class="muted" style="font: 400 12px Inter">· escolhidas pelo anfitrião</span>'}</div>
     <div class="opt"><span style="font-size:14px">Combos especiais<br><span class="muted" style="font-size:12px">pares e trios de qualquer carta, 5 diferentes</span></span>${seg('especiais', [[false, 'Não'], [true, 'Sim']], !!o.especiais)}</div>
     <div class="opt"><span style="font-size:14px">Tempo por turno</span>${seg('tempo', [[0, '∞'], [30, '30 s'], [60, '60 s']], tempo)}</div>
+    ${st.players.some(p => p.bot) ? `<div class="opt"><span style="font-size:14px">Bots<br><span class="muted" style="font-size:12px">${{ facil: 'jogam ao calhas', normal: 'jogam com cabeça', dificil: 'contam cartas e lembram-se de tudo' }[o.bots || 'normal']}</span></span>${seg('bots', [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']], o.bots || 'normal')}</div>` : ''}
     ${n <= 3 ? `<div class="opt"><span style="font-size:14px">Modo rápido<br><span class="muted" style="font-size:12px">tira um terço do baralho</span></span>${seg('rapido', [[false, 'Não'], [true, 'Sim']], !!o.rapido)}</div>` : ''}`);
   if (!host) return;
   $('opcoes').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
-    const v = b.dataset.v, next = { especiais: !!o.especiais, tempo, rapido: !!o.rapido };
-    next[b.dataset.k] = b.dataset.k === 'tempo' ? Number(v) : v === 'true';
+    const v = b.dataset.v, next = { especiais: !!o.especiais, tempo, rapido: !!o.rapido, bots: o.bots || 'normal' };
+    next[b.dataset.k] = b.dataset.k === 'tempo' ? Number(v) : b.dataset.k === 'bots' ? v : v === 'true';
     sfx('clique');
     try { await rpc('ed_opcoes', { p_code: room, p_settings: next }); } catch (e) { toast(errMsg(e)); }
     refresh();
@@ -698,6 +699,21 @@ const botRpc = (uid, fn, args = {}) => rpc('ed_bot', { p_code: room, p_bot: uid,
 const VALOR = { osso: 9, nao: 8, ataque: 7, passeio: 6, farejar: 5, patinha: 4, abanar: 3 };
 const valor = c => VALOR[c] ?? 1;
 const memBot = {};
+const nivelBot = () => st?.settings?.bots || 'normal';
+// Difícil: lê o registo como uma pessoa atenta. Devolve true se a Bola está provavelmente em cima.
+function suspeitaTopo(es) {
+  const L = es.log || [];
+  for (let i = L.length - 1; i >= Math.max(0, L.length - 4); i--) {
+    const l = L[i];
+    if (/baralhou o monte|O monte foi baralhado|tirou uma carta|explodiu/.test(l)) return false;
+    if (/escondeu a Bola Explosiva/.test(l)) return true; // quase toda a gente a põe lá em cima
+    if (/foi dar um passeio|atacou!|saltou o turno/.test(l)) {
+      const quem = l.split(/ foi dar| atacou| saltou/)[0];
+      if (L[i - 1]?.startsWith(quem + ' farejou')) return true; // farejou e fugiu: viu a Bola
+    }
+  }
+  return false;
+}
 let botOcupado = false;
 function proximoVivo(s, uid) {
   const o = s.order || [], vivos = new Set(st.players.filter(p => p.alive).map(p => p.uid));
@@ -736,12 +752,19 @@ async function botTick() {
       const a = pe.action || {}, carta = a.cards?.[0];
       const contraMim = a.alvo === uid || (carta === 'ataque' && proximoVivo(es, a.by) === uid);
       const anularMeu = a.by === uid && pe.nopes % 2 === 1;
-      const quer = tem('nao') && ((contraMim && pe.nopes % 2 === 0 && Math.random() < .75) || (anularMeu && Math.random() < .6));
+      const nv = nivelBot(), pc = nv === 'facil' ? .3 : nv === 'dificil' ? 1 : .75, pa = nv === 'facil' ? .2 : nv === 'dificil' ? .9 : .6;
+      const quer = tem('nao') && ((contraMim && pe.nopes % 2 === 0 && Math.random() < pc) || (anularMeu && Math.random() < pa));
       await botRpc(uid, quer ? 'ladrar' : 'passar');
     } else if (ag.tipo === 'osso') {
       if (pe?.type !== 'osso' || pe.who !== uid) return;
       const d = es.deck_count ?? 0;
-      await botRpc(uid, 'desarmar', { pos: Math.random() < .6 ? Math.min(Math.floor(Math.random() * 2), d) : Math.floor(Math.random() * (d + 1)) });
+      const nv = nivelBot();
+      const pos = nv === 'facil' ? Math.floor(Math.random() * (d + 1))
+        : nv === 'dificil' ? Math.min(Math.random() < .75 ? 0 : 1, d) // para o próximo a tirar
+        : Math.random() < .6 ? Math.min(Math.floor(Math.random() * 2), d) : Math.floor(Math.random() * (d + 1));
+      const m = memBot[uid] || (memBot[uid] = {});
+      m.bomba = d - pos; // lugar a contar de baixo: o bot sabe onde a escondeu
+      await botRpc(uid, 'desarmar', { pos });
     } else if (ag.tipo === 'dar') {
       if (pe?.type !== 'patinha' || pe.to !== uid || !mao.length) return;
       const cnt = {}; mao.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
@@ -763,18 +786,30 @@ async function botTick() {
       if (m.deck !== d) m.topo = null;
       if (m.contaDeck !== d) { m.contaDeck = d; m.jogadas = 0; }
       const vivos = st.players.filter(x => x.alive).length, risco = d ? (vivos - 1) / d : 1;
-      const bombaTopo = m.topo?.[0] === 'bomba';
+      const nv = nivelBot(), dif = nv === 'dificil';
+      if ((es.log || []).slice(-3).some(l => /baralhou o monte|O monte foi baralhado|tirou uma Bola Explosiva|explodiu/.test(l))) m.bomba = null;
+      let bombaTopo = nv !== 'facil' && m.topo?.[0] === 'bomba';
+      if (dif && m.bomba != null && m.bomba === d - 1) bombaTopo = true;
+      if (dif && !m.topo && suspeitaTopo(es)) bombaTopo = true;
       let jogar = null, alvo = null;
-      if (m.jogadas < 3) {
+      if (nv === 'facil') {
+        if (m.jogadas < 1 && Math.random() < .35) {
+          const soltas = mao.filter(c => ['passeio', 'ataque', 'farejar', 'abanar', 'patinha'].includes(c));
+          const c = soltas[Math.floor(Math.random() * soltas.length)];
+          if (c === 'patinha') { alvo = alvoBot(uid); if (alvo) jogar = [c]; } else if (c) jogar = [c];
+        }
+      } else if (m.jogadas < (dif ? 4 : 3)) {
+        if (dif && bombaTopo && tem('abanar') && !tem('ataque') && !tem('passeio')) jogar = ['abanar'];
         if (bombaTopo || (risco > .3 && !tem('osso'))) jogar = tem('ataque') ? ['ataque'] : tem('passeio') ? ['passeio'] : (bombaTopo && tem('abanar')) ? ['abanar'] : null;
-        if (!jogar && tem('farejar') && !m.topo && risco > .12 && Math.random() < .6) jogar = ['farejar'];
+        if (!jogar && tem('farejar') && !m.topo && risco > (dif ? .08 : .12) && (dif || Math.random() < .6)) jogar = ['farejar'];
+        if (!jogar && dif && m.topo && m.topo[0] !== 'bomba' && m.topo.slice(1).includes('bomba')) jogar = null; // sabe que a de cima é segura: tira já
         if (!jogar) {
           const cnt = {}; mao.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
           const par = Object.keys(cnt).find(c => cnt[c] >= 2 && (BREEDS.includes(c) || (esp() && c !== 'osso' && c !== 'nao')));
-          if (par && Math.random() < .55) { alvo = alvoBot(uid); if (alvo) jogar = [par, par]; }
+          if (par && (dif || Math.random() < .55)) { alvo = alvoBot(uid); if (alvo) jogar = [par, par]; }
         }
-        if (!jogar && tem('patinha') && Math.random() < .3) { alvo = alvoBot(uid); if (alvo) jogar = ['patinha']; }
-        if (!jogar && risco > .2 && tem('ataque') && Math.random() < .5) jogar = ['ataque'];
+        if (!jogar && tem('patinha') && Math.random() < (dif ? .6 : .3)) { alvo = alvoBot(uid); if (alvo) jogar = ['patinha']; }
+        if (!jogar && risco > .2 && tem('ataque') && (dif ? !(m.topo && m.topo[0] !== 'bomba') : Math.random() < .5)) jogar = ['ataque'];
       }
       if (jogar) { m.jogadas++; await botRpc(uid, 'jogar', alvo ? { cards: jogar, alvo } : { cards: jogar }); }
       else { m.topo = m.topo ? m.topo.slice(1) : null; await botRpc(uid, 'tirar'); m.deck = (es.deck_count ?? 1) - 1; }
