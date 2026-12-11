@@ -63,9 +63,11 @@
   .marca { position: relative; z-index: 1; margin: 10px 0 0; font-family: var(--tit); font-weight: 800; font-size: 56px; line-height: .86; letter-spacing: -1px; text-shadow: 0 5px 0 var(--tomate); }
   .deco { position: absolute; pointer-events: none; }
   .caes { display: flex; justify-content: space-between; gap: 4px; }
+  #cores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 4px; justify-items: center; }
+  #cores button { width: 64px; height: 64px; }
   .caes button { width: 50px; height: 50px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: transparent; border: 3px solid transparent; transition: transform .15s; }
   .caes.troca { justify-content: center; flex-wrap: wrap; gap: 6px; }
-  .caes.troca { flex-wrap: nowrap; gap: 4px; } .caes.troca button { width: 38px; height: 38px; border-width: 2px; }
+  .caes.troca { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: 6px 10px; } .caes.troca button { width: 42px; height: 42px; border-width: 2px; }
   .caes button.ocupado { opacity: .28; filter: grayscale(1); pointer-events: none; }
   .caes button.sel { background: var(--papel); border-color: var(--mostarda); transform: scale(1.1); }
 
@@ -303,7 +305,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 54</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 55</div>
   </div>
 </section>
 
@@ -386,7 +388,8 @@ const SB_URL = 'https://vafkqanziaqbytapmzni.supabase.co';
 const SB_KEY = 'sb_publishable_VMVdWNbA3A7_9QAr91B-gA_KS9cRsbk';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
-const COLORS = ['#FFC23D', '#7ED6DF', '#FF8FC1', '#9BE36D', '#A08CFF', '#FF8A3D', '#6FB7FF', '#E9E2D4'];
+const COLORS = ['#FFC23D', '#7ED6DF', '#FF8FC1', '#9BE36D', '#A08CFF', '#FF8A3D', '#6FB7FF', '#E9E2D4', '#E07B5F', '#C9B458'];
+const N_CAES = 6; // ilustrações que existem (c0…, d0…); os restantes repetem até chegarem as novas
 const CARDS = {
   bomba:   { nome: 'Bola Explosiva',    cor: '#FF5A36', txt: 'Se a tirares do monte, explodes e sais do jogo, a não ser que tenhas um Osso Desarmador.' },
   osso:    { nome: 'Osso Desarmador',   cor: '#2EC4B6', txt: 'Usa-se sozinho quando tiras uma Bola Explosiva: salvas-te e escondes a Bola onde quiseres no monte.' },
@@ -415,7 +418,7 @@ let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
 
 // ---------- peças visuais ----------
 function dog(col, size = 44, dead = false) {
-  const i = Math.max(0, COLORS.indexOf(col)) % 6, b = Math.max(2, Math.round(size * 0.07));
+  const i = Math.max(0, COLORS.indexOf(col)) % N_CAES, b = Math.max(2, Math.round(size * 0.07));
   return `<span class="dog cao${dead ? ' morto' : ''}" style="width:${size}px;height:${size}px;border-width:${b}px;font-size:${Math.round(size * 0.75)}px;--c:${col}" aria-hidden="true"><img src="img/c${i}.webp" alt="" draggable="false"><img class="lc" src="img/d${i}.webp" alt="" draggable="false"></span>`;
 }
 const pcol = p => COLORS[(p?.color ?? 0) % COLORS.length];
@@ -528,7 +531,7 @@ $('bt-regras').onclick = openRegras; $('bt-ajuda').onclick = openRegras;
 
 // ---------- entrada ----------
 function renderColors() {
-  $('cores').innerHTML = COLORS.slice(0, 6).map((c, i) => `<button class="${i === myColor ? 'sel' : ''}" data-i="${i}" aria-label="Cão ${i + 1}">${dog(c, 44)}</button>`).join('');
+  $('cores').innerHTML = COLORS.map((c, i) => `<button class="${i === myColor ? 'sel' : ''}" data-i="${i}" aria-label="Cão ${i + 1}">${dog(c, 56)}</button>`).join('');
 }
 $('cores').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -612,7 +615,7 @@ function renderLobby() {
   const souHost = st.host === me;
   {
     const eu = st.players.find(p => p.uid === me), ocup = new Set(st.players.filter(p => p.uid !== me).map(p => p.color));
-    setHTML($('esp-caes'), COLORS.map((c, i) => `<button class="${eu?.color === i ? 'sel' : ''}${ocup.has(i) ? ' ocupado' : ''}" data-i="${i}" aria-label="Cão ${i + 1}${ocup.has(i) ? ' (ocupado)' : ''}">${dog(c, 30)}</button>`).join(''));
+    setHTML($('esp-caes'), COLORS.map((c, i) => `<button class="${eu?.color === i ? 'sel' : ''}${ocup.has(i) ? ' ocupado' : ''}" data-i="${i}" aria-label="Cão ${i + 1}${ocup.has(i) ? ' (ocupado)' : ''}">${dog(c, 34)}</button>`).join(''));
   }
   setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.bot ? 'bot' : p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}${p.bot && souHost ? `<button class="tira-bot" data-u="${p.uid}" aria-label="Tirar ${esc(p.name)}">✕</button>` : ''}</div>`).join('')
     + (st.players.length < 8 ? (souHost ? '<div class="espera">À espera de mais cães… <button class="add-bot" id="bt-add-bot">+ Adicionar bot</button></div>' : '<div class="espera">À espera de mais cães…</div>') : ''));
