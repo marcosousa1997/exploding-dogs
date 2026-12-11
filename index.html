@@ -53,6 +53,9 @@
   .dog { display: block; flex: none; }
   .cao { position: relative; border-radius: 50%; border: 3px solid var(--c); background: #fff; box-shadow: 0 0 0 2px var(--tinta); overflow: hidden; }
   .cao img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rodape { text-align: center; font-size: 12px; color: #8E84A8; margin-top: -4px; }
+  .rodape button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+  .relato { width: 100%; min-height: 110px; border-radius: 16px; border: 3px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 12px; font: 500 16px Inter, sans-serif; resize: vertical; }
   .cao .lc { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; }
   .seat.turn .cao .lc, .caes .sel .cao .lc, .jog .cao .lc, .louco .cao .lc, .quem .cao .lc, .boom .cao .lc { opacity: 1; }
   .cao.morto .lc { display: none; }
@@ -104,7 +107,7 @@
   .seat .av { position: relative; border-radius: 50%; border: 3px solid var(--tinta); background: var(--painel); padding: 2px; transition: box-shadow .3s, border-color .3s; }
   .seat.turn .av { border-color: var(--mostarda); box-shadow: 0 0 0 4px rgba(255,194,61,.28); animation: pulsar 1.4s ease-in-out infinite; }
   .seat .bd { position: absolute; right: -8px; bottom: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--papel); color: var(--tinta); border: 2px solid var(--tinta); font: 800 12px Inter, sans-serif; display: grid; place-items: center; padding: 0 4px; }
-  .seat .nm { font-size: 13px; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .nm { font-size: 14px; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .seat.dead { opacity: .85; } .seat.dead .nm { opacity: .6; } .seat.dead .bd { background: #3A2232; font-size: 13px; }
   .mesa { background: var(--painel); border: 3px solid var(--tinta); border-radius: 120px / 60px; padding: 22px 0 18px; display: flex; justify-content: center; align-items: center; gap: 38px; position: relative; flex: none; }
   .monte { position: relative; width: 100px; height: 140px; }
@@ -125,7 +128,7 @@
   @keyframes pulsar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
   .relogio { display: none; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--mostarda); }
   .relogio.on { display: flex; } .relogio.urg { color: #FF8A7A; }
-  .log { font-size: 13px; line-height: 1.5; color: var(--suave); text-align: center; min-height: 40px; }
+  .log { font-size: 15px; line-height: 1.45; color: var(--suave2); text-align: center; min-height: 40px; }
   .log b { color: var(--papel); font-weight: 600; }
   .mao-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 10px; position: relative; }
   .bal { position: fixed; z-index: 15; transform: translate(-50%, -100%); background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); border-radius: 14px; padding: 4px 11px; font: 800 14px var(--tit); white-space: nowrap; box-shadow: 0 3px 0 var(--tinta); pointer-events: none; animation: balao 2.4s ease-out forwards; }
@@ -173,18 +176,18 @@
   .mao .slot { position: absolute; top: 34px; padding: 0; border: 0; background: transparent; transition: transform .2s cubic-bezier(.2,1.3,.4,1); }
   .mao .slot.nova .gcard { animation: chega .45s cubic-bezier(.2,1.3,.4,1); }
   @keyframes chega { from { transform: translateY(-260px) rotate(-30deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-  .mao .n { position: absolute; left: 0; top: 0; font-size: 12px; color: var(--suave); }
+  .mao .n { position: absolute; left: 0; top: 0; font-size: 13px; color: var(--suave2); }
   @media (min-height: 760px) {
     .mao { height: 222px; }
     .mao .gcard { width: 116px; height: 162px; }
-    .mao .gcard .nm { font-size: 13px; } .mao .gcard .tg { font-size: 9px; }
+    .mao .gcard .nm { font-size: 14px; } .mao .gcard .tg { font-size: 10.5px; }
   }
   .acoes { display: flex; gap: 12px; } .acoes .btn { flex: 1; font-size: 18px; }
 
   /* cartas */
   .gcard { flex: none; width: 100px; height: 140px; border-radius: 12px; padding: 4px; display: flex; flex-direction: column; color: var(--tinta); border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); cursor: pointer; user-select: none; font-family: var(--tit); transition: box-shadow .2s; }
   .gcard .pn { flex: 1; background: url(img/aguarela0.webp) center / 100% 100% no-repeat, #fff; background-color: var(--f); border-radius: 8px; border: 2px solid var(--tinta); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
-  .gcard .tg { font-size: 8px; font-weight: 800; letter-spacing: .08em; padding: 4px 6px 0; display: flex; justify-content: space-between; }
+  .gcard .tg { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; padding: 4px 6px 0; display: flex; justify-content: space-between; }
   .gcard .ar { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 2px; }
   .gcard .ar img { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply; }
   .gcard .nm { font-size: 11.5px; font-weight: 800; line-height: 1.02; text-align: center; padding: 1px 4px 6px; }
@@ -305,7 +308,10 @@
     <div class="rot" style="letter-spacing: 1px">ESCOLHE O TEU CÃO</div>
     <div class="caes" id="cores"></div>
   </div>
-  <button class="lnk" id="bt-regras" style="align-self: flex-start; color: var(--mostarda); display: flex; align-items: center; gap: 8px; padding: 0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg>Como se joga, em 30 segundos</button>
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <button class="lnk" id="bt-regras" style="color: var(--mostarda); display: flex; align-items: center; gap: 8px; padding: 0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg>Como se joga</button>
+    <button class="lnk" id="bt-sozinho" style="color: var(--lilas); display: flex; align-items: center; gap: 7px; padding: 0; font-weight: 700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Jogar sozinho</button>
+  </div>
   <div style="margin-top: auto; display: flex; flex-direction: column; gap: 14px">
     <button class="btn" id="bt-criar">Criar sala</button>
     <div style="display: flex; align-items: center; gap: 10px; color: #8E84A8; font-size: 13px"><div style="flex: 1; height: 2px; background: var(--linha)"></div>ou entra com um código<div style="flex: 1; height: 2px; background: var(--linha)"></div></div>
@@ -314,7 +320,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 75</div>
+    <div class="rodape">versão <span id="versao">76</span> · <button id="bt-priv">Privacidade</button> · <button id="bt-rep">Reportar problema</button></div>
   </div>
 </section>
 
@@ -421,6 +427,24 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const VERSAO = 76;
+// Versão nova: nunca recarrega a meio de uma partida; aplica-se no ecrã inicial ou na sala de espera.
+let versaoNova = 0;
+async function verVersao() {
+  try {
+    const t = await (await fetch('sw.js', { cache: 'no-store' })).text();
+    const n = Number((t.match(/ed-v(\d+)/) || [])[1] || 0);
+    if (n > VERSAO) versaoNova = n;
+  } catch {}
+  aplicarVersao();
+}
+function aplicarVersao() {
+  if (!versaoNova || (room && st && st.phase !== 'lobby')) return;
+  if (modalKind) return; // não interromper quem está a ler ou a escrever
+  location.reload();
+}
+setInterval(verVersao, 3 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); });
 let me = null, room = null, st = null, selIdx = [], focusIdx = -1, verOpen = false, handKey = '', curHand = [], chan = null, busy = false, lastBoom = null, modalKind = null;
 let clockOffset = 0, noteSeen = undefined, naoKey = null, autoPassKey = null, resolveKey = null, lastDiscard = null, prevHandCount = {}, endShown = null, wasMyTurn = false;
 let myColor = Number(localStorage.getItem('ed_cor') ?? 0);
@@ -583,6 +607,20 @@ $('bt-criar').onclick = async () => {
   catch (e) { $('err-entrada').textContent = errMsg(e); }
   $('bt-criar').disabled = false;
 };
+$('bt-sozinho').onclick = async () => {
+  const n = getName(); if (!n) return;
+  const b = $('bt-sozinho'); b.disabled = true; sfx('clique');
+  try {
+    await ensureAuth();
+    const code = await rpc('ed_criar', { p_name: n, p_color: myColor });
+    await openRoom(code);
+    await rpc('ed_add_bot', { p_code: code });
+    await rpc('ed_add_bot', { p_code: code });
+    await rpc('ed_comecar', { p_code: code });
+    sfx('tirar'); refresh();
+  } catch (e) { $('err-entrada').textContent = errMsg(e); }
+  b.disabled = false;
+};
 $('bt-entrar').onclick = async () => {
   const n = getName(); if (!n) return;
   const code = $('in-codigo').value.trim().toUpperCase();
@@ -602,6 +640,7 @@ async function openRoom(code) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_salas', filter: 'code=eq.' + code }, refreshSoon)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ed_jogadores', filter: 'room_code=eq.' + code }, refreshSoon)
     .subscribe();
+  condutor = null; condutorAvisado = null; ping();
   await refresh();
 }
 let refreshTimer = null;
@@ -623,6 +662,7 @@ async function refresh() {
   }
 }
 function leaveLocal() {
+  setTimeout(aplicarVersao, 300);
   room = null; st = null; selIdx = []; noteSeen = undefined; lastDiscard = null; endShown = null;
   localStorage.removeItem('ed_sala');
   history.replaceState(null, '', location.pathname);
@@ -630,6 +670,7 @@ function leaveLocal() {
   closeModal(); show('s-entrada');
 }
 function render(prev) {
+  aplicarVersao();
   if (st.phase === 'lobby' || (st.phase === 'fim' && !st.state.order)) return renderLobby();
   renderGame(prev);
   if (st.phase === 'fim') setTimeout(renderEnd, prev && prev.phase === 'jogo' ? 2300 : 0);
@@ -732,6 +773,24 @@ function suspeitaTopo(es) {
   return false;
 }
 let botOcupado = false;
+// Quem corre os bots: o servidor decide (anfitrião se estiver ligado, senão o primeiro humano ligado).
+let condutor = null, condutorAvisado = null;
+async function ping() {
+  if (!room || document.hidden) return;
+  try {
+    const c = await rpc('ed_ping', { p_code: room });
+    if (!c) return;
+    const antes = condutor; condutor = c;
+    const temBots = st?.players.some(p => p.bot) && st.phase === 'jogo';
+    if (temBots && antes && antes !== c && c !== st.host && condutorAvisado !== c) {
+      condutorAvisado = c;
+      toast(`${pname(st.host)} saiu. Os bots continuam ${c === me ? 'no teu telemóvel' : 'no telemóvel de ' + pname(c)}.`);
+    }
+    if (c === st?.host) condutorAvisado = null;
+  } catch {}
+}
+setInterval(ping, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
 function proximoVivo(s, uid) {
   const o = s.order || [], vivos = new Set(st.players.filter(p => p.alive).map(p => p.uid));
   let i = o.indexOf(uid);
@@ -746,7 +805,7 @@ function alvoBot(uid) {
   return top[Math.floor(Math.random() * top.length)].uid;
 }
 async function botTick() {
-  if (botOcupado || !st || st.phase !== 'jogo' || st.host !== me) return;
+  if (botOcupado || !st || st.phase !== 'jogo' || (condutor || st.host) !== me) return;
   const s = st.state, p = s.pending;
   let ag = null;
   if (p?.type === 'nao') {
@@ -1464,6 +1523,34 @@ function handleNote() {
 }
 
 // ---------- folhas ----------
+const CONTACTO = 'marcopereirasousa@gmail.com';
+$('bt-priv').onclick = () => {
+  openModal('priv', `<h2>Privacidade</h2><div style="font-size:15px;line-height:1.55;color:var(--suave2)">
+    <p style="margin:0 0 10px">Não há contas nem emails. Guardamos só o <b style="color:var(--papel)">nome</b> e o <b style="color:var(--papel)">cão</b> que escolhes e as jogadas da sala.</p>
+    <p style="margin:0 0 10px">As salas apagam-se <b style="color:var(--papel)">24 horas</b> depois da última jogada. Não há publicidade nem rastreio.</p>
+    <p style="margin:0">Dúvidas ou pedidos: <a href="mailto:${CONTACTO}" style="color:var(--mostarda)">${CONTACTO}</a></p></div>
+    <button class="btn" id="m-ok">Fechar</button>`);
+  $('m-ok').onclick = closeModal;
+};
+$('bt-rep').onclick = () => {
+  const log = (st?.state?.log || []).slice(-15);
+  openModal('rep', `<h2>Reportar problema</h2><p class="muted" style="margin:0">Conta o que aconteceu. Vai com a versão e o tipo de telemóvel, sem o teu nome.</p>
+    <textarea class="relato" id="m-texto" maxlength="2000" placeholder="O que correu mal?"></textarea>
+    ${log.length ? '<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--suave2)"><input type="checkbox" id="m-log" checked> Juntar as últimas jogadas da partida</label>' : ''}
+    <div class="err" id="m-err"></div>
+    <button class="btn" id="m-env">Enviar</button><button class="fantasma" id="m-cancel">Cancelar</button>`);
+  $('m-cancel').onclick = closeModal;
+  $('m-env').onclick = async () => {
+    const t = $('m-texto').value.trim();
+    if (t.length < 3) { $('m-err').textContent = 'Escreve o que aconteceu.'; return; }
+    $('m-env').disabled = true;
+    try {
+      await ensureAuth();
+      await rpc('ed_reportar', { p_texto: t, p_versao: 'v' + VERSAO, p_aparelho: navigator.userAgent, p_sala: room || '', p_jogadas: $('m-log')?.checked ? log : null });
+      closeModal(); toast('Obrigado! Recebido.');
+    } catch (e) { $('m-err').textContent = errMsg(e); $('m-env').disabled = false; }
+  };
+};
 function openModal(kind, html) { modalKind = kind; $('modal-body').innerHTML = html; $('modal').classList.add('on'); }
 function closeModal() { modalKind = null; $('modal').classList.remove('on'); }
 $('modal').onclick = e => { if (e.target.id === 'modal' && !['defuse', 'give', 'nao', 'discard', 'steal'].includes(modalKind)) closeModal(); };
