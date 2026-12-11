@@ -118,8 +118,9 @@
   #discard .vazio { width: 100px; height: 140px; border: 3px dashed var(--linha); border-radius: 12px; display: grid; place-items: center; color: #8E84A8; font-size: 13px; }
   #discard.pousa .gcard { animation: pousa .4s cubic-bezier(.2,1.5,.4,1); }
   @keyframes pousa { from { transform: translateY(-70px) rotate(-25deg) scale(1.3); opacity: .3; } to { transform: none; opacity: 1; } }
-  .estado { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; flex-wrap: wrap; }
-  .pill { background: var(--painel); color: var(--suave2); border: 3px solid var(--tinta); border-radius: 999px; padding: 7px 15px; font: 800 16px var(--tit); text-align: center; }
+  .estado { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; flex-shrink: 0; } /* nunca parte em duas linhas: cortava por cima do registo */
+  .pill { background: var(--painel); color: var(--suave2); border: 3px solid var(--tinta); border-radius: 999px; padding: 7px 15px; font: 800 16px var(--tit); text-align: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .estado:has(.avancar.on) .pill, .estado:has(.relogio.on) .pill { font-size: 14px; padding: 7px 12px; }
   .pill.mine { background: var(--mostarda); color: var(--tinta); box-shadow: 0 4px 0 var(--tinta); animation: pulsar 1.6s ease-in-out infinite; }
   .pill.morto { background: #3A2232; color: #FFB3A6; }
   @keyframes pulsar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -136,7 +137,7 @@
   .hist div { padding: 8px 4px; border-bottom: 1px solid var(--linha); font-size: 14.5px; line-height: 1.35; color: var(--suave2); }
   .hist div:first-child { color: var(--papel); }
   .hist b { color: var(--papel); font-weight: 600; }
-  .avancar { display: none; border: 3px solid var(--tinta); background: var(--lilas); color: var(--tinta); border-radius: 999px; padding: 6px 13px; font: 800 14px var(--tit); box-shadow: 0 3px 0 var(--tinta); }
+  .avancar { display: none; flex-shrink: 0; white-space: nowrap; border: 3px solid var(--tinta); background: var(--lilas); color: var(--tinta); border-radius: 999px; padding: 6px 13px; font: 800 14px var(--tit); box-shadow: 0 3px 0 var(--tinta); }
   .avancar.on { display: inline-block; animation: aparece .25s ease-out; }
   .voo { position: fixed; left: 0; top: 0; width: 100px; height: 140px; z-index: 17; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
   .voo .gcard, .voo .verso { width: 100px; height: 140px; }
@@ -314,7 +315,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 67</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:-4px">versão 68</div>
   </div>
 </section>
 
@@ -354,7 +355,7 @@
   <div class="estado">
     <div class="pill" id="status"></div>
     <div class="relogio" id="timer"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="#3A3150" stroke-width="5"/><circle id="timer-arc" cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="88" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><span id="timer-s"></span></div>
-    <button class="avancar" id="bt-avancar">Avançar a vez</button>
+    <button class="avancar" id="bt-avancar">Avançar</button>
   </div>
   <div class="log" id="log"></div>
   <div class="mao-wrap">
