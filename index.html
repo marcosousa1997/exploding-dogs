@@ -56,6 +56,28 @@
   .rodape { text-align: center; font-size: 12px; color: #8E84A8; margin-top: -4px; }
   .rodape button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
   .relato { width: 100%; min-height: 110px; border-radius: 16px; border: 3px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 12px; font: 500 16px Inter, sans-serif; resize: vertical; }
+  .rg-pag { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; min-height: 470px; touch-action: pan-y; }
+  .rg-pag h2 { margin: 0; }
+  .rg-num { font: 800 12px var(--tit); letter-spacing: .12em; color: var(--suave); text-transform: uppercase; }
+  .rg-txt { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--suave2); max-width: 330px; } .rg-txt b { color: var(--papel); }
+  .rg-palco { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 175px; color: var(--mostarda); }
+  .rg-palco > div { filter: drop-shadow(0 5px 0 var(--tinta)); }
+  .rg-seta { width: 40px; height: 24px; flex: none; }
+  .rg-mais { font: 800 30px var(--tit); color: var(--suave); }
+  .rg-monte { width: 74px; height: 104px; } .rg-monte .verso { width: 100%; height: 100%; border-radius: 10px; }
+  .rg-lista { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+  .rg-linha { display: flex; align-items: center; gap: 14px; background: var(--noite); border: 3px solid var(--tinta); border-radius: 16px; padding: 8px 12px 8px 8px; }
+  .rg-linha .gcard.mini { width: 52px; height: 73px; border-radius: 8px; padding: 2px; } .rg-linha .gcard.mini .nm, .rg-linha .gcard.mini .tg { display: none; }
+  .rg-linha b { display: block; font: 800 16px var(--tit); color: var(--papel); } .rg-linha span { font-size: 14px; line-height: 1.4; color: var(--suave2); }
+  .rg-racas { display: flex; gap: 22px; justify-content: center; align-items: center; min-height: 175px; }
+  .rg-par { display: flex; } .rg-par > div + div { margin-left: -38px; } .rg-par > div { filter: drop-shadow(0 4px 0 var(--tinta)); }
+  .rg-leg { margin-top: 10px; font-size: 13px; line-height: 1.3; color: var(--suave); } .rg-leg b { color: var(--mostarda); font: 800 16px var(--tit); }
+  .rg-pontos { display: flex; justify-content: center; gap: 8px; }
+  .rg-pontos button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: var(--linha); transition: width .2s; }
+  .rg-pontos button.on { width: 24px; border-radius: 6px; background: var(--mostarda); }
+  .rg-dica { font-size: 12.5px; color: var(--suave); text-align: center; }
+  .gcard.mid { width: 118px; height: 165px; border-radius: 13px; padding: 4px; } .gcard.mid .nm { font-size: 14px; } .gcard.mid .tg { font-size: 9px; }
+  @keyframes rgEntra { from { opacity: 0; transform: translateX(24px); } } @keyframes rgVolta { from { opacity: 0; transform: translateX(-24px); } }
   .cao .lc { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; }
   .seat.turn .cao .lc, .caes .sel .cao .lc, .jog .cao .lc, .louco .cao .lc, .quem .cao .lc, .boom .cao .lc { opacity: 1; }
   .cao.morto .lc { display: none; }
@@ -320,7 +342,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div class="rodape">versão <span id="versao">76</span> · <button id="bt-priv">Privacidade</button> · <button id="bt-rep">Reportar problema</button></div>
+    <div class="rodape">versão <span id="versao">77</span> · <button id="bt-priv">Privacidade</button> · <button id="bt-rep">Reportar problema</button></div>
   </div>
 </section>
 
@@ -427,7 +449,7 @@ const ORDER = ['osso', 'ataque', 'passeio', 'patinha', 'abanar', 'farejar', 'nao
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const VERSAO = 76;
+const VERSAO = 77;
 // Versão nova: nunca recarrega a meio de uma partida; aplica-se no ecrã inicial ou na sala de espera.
 let versaoNova = 0;
 async function verVersao() {
@@ -566,18 +588,47 @@ async function rpc(fn, args) {
 
 // ---------- regras ----------
 function openRegras() {
-  openModal('regras', `<h2>Como se joga</h2>
-    <div style="display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45;color:var(--suave2)">
-      <div><b style="color:var(--papel)">1.</b> Na tua vez joga as cartas que quiseres (ou nenhuma) e acaba a tirar uma carta do monte.</div>
-      <div><b style="color:var(--papel)">2.</b> Se tirares uma <b style="color:var(--tomate)">Bola Explosiva</b>, explodes… a não ser que tenhas um <b style="color:var(--menta)">Osso Desarmador</b>. Aí escondes a Bola de volta no monte.</div>
-      <div><b style="color:var(--papel)">3.</b> As cartas de ação ajudam a fugir: saltar a vez, atacar, espreitar o monte, baralhar.</div>
-      <div><b style="color:var(--papel)">4.</b> Qualquer jogada pode levar um <b style="color:var(--lilas)">Ladrar Não</b> de outro jogador. Tens 8 segundos para ladrar de volta.</div>
-      <div><b style="color:var(--papel)">5.</b> Pares de raças iguais roubam uma carta; trios pedem uma carta pelo nome.</div>
-      <div><b style="color:var(--papel)">6.</b> O último cão de pé ganha.</div>
-      <div><b style="color:var(--papel)">Dica:</b> toca no teu cão, no topo da mesa, para mandar uma reação aos outros.</div>
-    </div>
-    <button class="btn" id="m-ok">Percebi</button>`);
-  $('m-ok').onclick = closeModal;
+  const C = (c, cls = 'mini', rot = 0) => `<div style="transform:rotate(${rot}deg)">${cardHTML(c, cls, 'regras:' + c)}</div>`;
+  const seta = '<svg class="rg-seta" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h32M26 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const linha = (c, t) => `<div class="rg-linha">${C(c)}<div><b>${esc(CARDS[c].nome)}</b><span>${t}</span></div></div>`;
+  const P = [
+    { t: 'Não tires a Bola Explosiva',
+      v: `<div class="rg-palco">${C('bomba', 'mid', -6)}</div>`,
+      x: 'Há Bolas Explosivas escondidas no monte. Quem tirar uma, explode e sai do jogo. <b>O último cão de pé ganha.</b>' },
+    { t: 'Na tua vez',
+      v: `<div class="rg-palco">${C('passeio', 'mini', -8)}${C('farejar', 'mini', 6)}<span class="rg-mais">+</span><div class="rg-monte">${VERSO}</div></div>`,
+      x: 'Joga as cartas que quiseres (ou nenhuma) e <b>acaba sempre a tirar uma carta do monte</b>. Só depois passa a vez.' },
+    { t: 'O Osso salva-te',
+      v: `<div class="rg-palco">${C('bomba', 'mini', -8)}${seta}${C('osso', 'mid', 5)}</div>`,
+      x: 'Tiraste uma Bola? Se tiveres um <b>Osso Desarmador</b>, salvas-te e escondes a Bola de volta no monte, onde quiseres. Os outros não veem onde.' },
+    { t: 'Fugir e espreitar',
+      v: `<div class="rg-lista">${linha('passeio', 'Acabas a vez sem tirar carta.')}${linha('ataque', 'Não tiras, e o próximo joga 2 turnos.')}${linha('farejar', 'Vês as 3 cartas de cima.')}${linha('abanar', 'Baralha o monte.')}</div>` },
+    { t: 'Roubar e ladrar',
+      v: `<div class="rg-lista">${linha('patinha', 'Um jogador tem de te dar uma carta.')}${linha('nao', 'Cancela a jogada de outro. Tens 8 segundos. Um Não cancela outro Não.')}</div>` },
+    { t: 'Raças: junta iguais',
+      v: `<div class="rg-racas"><div><div class="rg-par">${C('r5', 'mini', -6)}${C('r5', 'mini', 6)}</div><div class="rg-leg">2 iguais<br><b>roubas</b></div></div><div><div class="rg-par">${C('r3', 'mini', -8)}${C('r3', 'mini', 0)}${C('r3', 'mini', 8)}</div><div class="rg-leg">3 iguais<br><b>pedes</b></div></div></div>`,
+      x: 'Sozinhas não fazem nada. <b>2 iguais</b>: roubas uma carta às cegas. <b>3 iguais</b>: pedes a carta que quiseres pelo nome.' },
+  ];
+  let k = 0;
+  const desenha = dir => {
+    const pg = P[k], ult = k === P.length - 1;
+    $('rg-pag').innerHTML = `<div class="rg-num">${k + 1} de ${P.length}</div><h2>${pg.t}</h2>${pg.v}${pg.x ? `<p class="rg-txt">${pg.x}</p>` : ''}`;
+    $('rg-pag').style.animation = 'none'; void $('rg-pag').offsetWidth; $('rg-pag').style.animation = dir < 0 ? 'rgVolta .28s ease-out' : 'rgEntra .28s ease-out';
+    $('rg-pontos').innerHTML = P.map((_, i) => `<button class="${i === k ? 'on' : ''}" data-i="${i}" aria-label="Passo ${i + 1}"></button>`).join('');
+    $('rg-ant').style.visibility = k ? 'visible' : 'hidden';
+    $('rg-seg').textContent = ult ? 'Percebi!' : 'Seguinte';
+  };
+  openModal('regras', `<div id="rg-pag" class="rg-pag"></div><div id="rg-pontos" class="rg-pontos"></div>
+    <div style="display:flex;gap:10px"><button class="fantasma" id="rg-ant" style="flex:1">Anterior</button><button class="btn" id="rg-seg" style="flex:1.4">Seguinte</button></div>
+    <div class="rg-dica">Dica: toca no teu cão, no topo da mesa, para mandar uma reação.</div>`);
+  const ir = n => { if (n < 0 || n >= P.length) return; const d = n - k; k = n; desenha(d); sfx('clique'); };
+  $('rg-seg').onclick = () => k === P.length - 1 ? closeModal() : ir(k + 1);
+  $('rg-ant').onclick = () => ir(k - 1);
+  $('rg-pontos').onclick = e => { const b = e.target.closest('button'); if (b) ir(Number(b.dataset.i)); };
+  let x0 = null;
+  $('rg-pag').addEventListener('pointerdown', e => { x0 = e.clientX; });
+  $('rg-pag').addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) ir(k + (dx < 0 ? 1 : -1)); });
+  desenha(1);
 }
 $('bt-regras').onclick = openRegras; $('bt-ajuda').onclick = openRegras;
 
