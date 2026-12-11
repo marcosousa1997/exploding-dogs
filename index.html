@@ -65,7 +65,7 @@
   .caes { display: flex; justify-content: space-between; gap: 4px; }
   .caes button { width: 50px; height: 50px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: transparent; border: 3px solid transparent; transition: transform .15s; }
   .caes.troca { justify-content: center; flex-wrap: wrap; gap: 6px; }
-  .caes.troca button { width: 40px; height: 40px; }
+  .caes.troca { flex-wrap: nowrap; gap: 4px; } .caes.troca button { width: 38px; height: 38px; border-width: 2px; }
   .caes button.ocupado { opacity: .28; filter: grayscale(1); pointer-events: none; }
   .caes button.sel { background: var(--papel); border-color: var(--mostarda); transform: scale(1.1); }
 
@@ -303,7 +303,7 @@
       <button class="btn menta" id="bt-entrar">Entrar</button>
     </div>
     <div class="err" id="err-entrada"></div>
-    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 53</div>
+    <div style="text-align:center;font-size:11px;color:#6E6488;margin-top:8px">versão 54</div>
   </div>
 </section>
 
@@ -612,7 +612,7 @@ function renderLobby() {
   const souHost = st.host === me;
   {
     const eu = st.players.find(p => p.uid === me), ocup = new Set(st.players.filter(p => p.uid !== me).map(p => p.color));
-    setHTML($('esp-caes'), COLORS.map((c, i) => `<button class="${eu?.color === i ? 'sel' : ''}${ocup.has(i) ? ' ocupado' : ''}" data-i="${i}" aria-label="Cão ${i + 1}${ocup.has(i) ? ' (ocupado)' : ''}">${dog(c, 34)}</button>`).join(''));
+    setHTML($('esp-caes'), COLORS.map((c, i) => `<button class="${eu?.color === i ? 'sel' : ''}${ocup.has(i) ? ' ocupado' : ''}" data-i="${i}" aria-label="Cão ${i + 1}${ocup.has(i) ? ' (ocupado)' : ''}">${dog(c, 30)}</button>`).join(''));
   }
   setHTML($('esp-lista'), st.players.map(p => `<div class="jog">${dog(pcol(p), 54)}<div class="n">${esc(p.name)}<div class="sub">${p.bot ? 'bot' : p.uid === me ? 'tu' : 'pronto'}${p.uid === st.host ? ' · anfitrião' : ''}</div></div>${p.uid === st.host ? CROWN : ''}${p.bot && souHost ? `<button class="tira-bot" data-u="${p.uid}" aria-label="Tirar ${esc(p.name)}">✕</button>` : ''}</div>`).join('')
     + (st.players.length < 8 ? (souHost ? '<div class="espera">À espera de mais cães… <button class="add-bot" id="bt-add-bot">+ Adicionar bot</button></div>' : '<div class="espera">À espera de mais cães…</div>') : ''));
